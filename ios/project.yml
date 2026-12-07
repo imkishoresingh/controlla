@@ -1,0 +1,44 @@
+name: RemoteScreen
+options:
+  bundleIdPrefix: com.kish.remotescreen
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  RemoteScreenKit:
+    path: ../shared/RemoteScreenKit
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: BXF6NL6CL5
+    CODE_SIGN_STYLE: Automatic
+targets:
+  RemoteScreen:
+    type: application
+    platform: iOS
+    sources:
+      - path: RemoteScreen
+    dependencies:
+      - package: RemoteScreenKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kish.remotescreen.ios
+        PRODUCT_NAME: RemoteScreen
+        SWIFT_OBJC_BRIDGING_HEADER: RemoteScreen/RFB/RemoteScreen-Bridging-Header.h
+        OTHER_LDFLAGS: "-lz"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: RemoteScreen
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
+        INFOPLIST_KEY_UIStatusBarHidden: NO
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: RemoteScreen finds your Mac and connects to its Screen Sharing on the local network.
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: RemoteScreen/Info.plist
+      properties:
+        NSBonjourServices:
+          - _rfb._tcp
+        UIRequiresFullScreen: true

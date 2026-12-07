@@ -1,0 +1,389 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0F88951B2D8124C91E641F8B /* VirtualDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C832EF72C0D76BCD95FC10D7 /* VirtualDisplay.swift */; };
+		154341A300F115ECC25CDF22 /* HostServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA5A65FEBF946957A40A79B /* HostServer.swift */; };
+		27934ECB2CA516137628EC9B /* RemoteScreenKit in Frameworks */ = {isa = PBXBuildFile; productRef = 32BD76909848AA1D2AD59DD7 /* RemoteScreenKit */; };
+		3164A9B0FC658B00CA69CE4D /* TLSIdentityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F6352A67D07AC569861F03 /* TLSIdentityStore.swift */; };
+		3D67790CFF87C4A665FE09D8 /* HostController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED487ADA53DE301EFA878904 /* HostController.swift */; };
+		4F249AE7B1B703694B78FA5D /* RemoteScreenHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13F2BF9080B2295D27B6AEB7 /* RemoteScreenHostApp.swift */; };
+		7B810321B9A42A5FDA4F2139 /* OpenDirectory.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2DC651797BD5AF26C2D0B273 /* OpenDirectory.framework */; };
+		7DDBF6FD3132B03E6F95C7B5 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B47C9BC4138077BB1ACE43B2 /* ServiceManagement.framework */; };
+		DF78DDBDD69A53D00E6ADB85 /* Authenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C467FFF8277FB05E66294A0 /* Authenticator.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		13F2BF9080B2295D27B6AEB7 /* RemoteScreenHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteScreenHostApp.swift; sourceTree = "<group>"; };
+		2DC651797BD5AF26C2D0B273 /* OpenDirectory.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OpenDirectory.framework; path = System/Library/Frameworks/OpenDirectory.framework; sourceTree = SDKROOT; };
+		4C467FFF8277FB05E66294A0 /* Authenticator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Authenticator.swift; sourceTree = "<group>"; };
+		6C0BA838CEBA83EB8B8F8D3E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7E1672886988EA380F035EEE /* RemoteScreenHost-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "RemoteScreenHost-Bridging-Header.h"; sourceTree = "<group>"; };
+		8261071DF436332D78E8F706 /* RemoteScreenHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RemoteScreenHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		83F6352A67D07AC569861F03 /* TLSIdentityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSIdentityStore.swift; sourceTree = "<group>"; };
+		8EA4E51E921DD60B67278D3A /* RemoteScreenKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RemoteScreenKit; path = ../shared/RemoteScreenKit; sourceTree = SOURCE_ROOT; };
+		ABA5A65FEBF946957A40A79B /* HostServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostServer.swift; sourceTree = "<group>"; };
+		B47C9BC4138077BB1ACE43B2 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
+		BE17663516950A5F95A970BC /* CGVirtualDisplay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CGVirtualDisplay.h; sourceTree = "<group>"; };
+		C832EF72C0D76BCD95FC10D7 /* VirtualDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualDisplay.swift; sourceTree = "<group>"; };
+		ED487ADA53DE301EFA878904 /* HostController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostController.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F5061B93D6C629DFD8E18192 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				27934ECB2CA516137628EC9B /* RemoteScreenKit in Frameworks */,
+				7B810321B9A42A5FDA4F2139 /* OpenDirectory.framework in Frameworks */,
+				7DDBF6FD3132B03E6F95C7B5 /* ServiceManagement.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		358DD3EF0E868B912E163C37 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				2DC651797BD5AF26C2D0B273 /* OpenDirectory.framework */,
+				B47C9BC4138077BB1ACE43B2 /* ServiceManagement.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		39C19FA41FC70558825EAFB9 /* RemoteScreenHost */ = {
+			isa = PBXGroup;
+			children = (
+				4C467FFF8277FB05E66294A0 /* Authenticator.swift */,
+				BE17663516950A5F95A970BC /* CGVirtualDisplay.h */,
+				ED487ADA53DE301EFA878904 /* HostController.swift */,
+				ABA5A65FEBF946957A40A79B /* HostServer.swift */,
+				6C0BA838CEBA83EB8B8F8D3E /* Info.plist */,
+				7E1672886988EA380F035EEE /* RemoteScreenHost-Bridging-Header.h */,
+				13F2BF9080B2295D27B6AEB7 /* RemoteScreenHostApp.swift */,
+				83F6352A67D07AC569861F03 /* TLSIdentityStore.swift */,
+				C832EF72C0D76BCD95FC10D7 /* VirtualDisplay.swift */,
+			);
+			path = RemoteScreenHost;
+			sourceTree = "<group>";
+		};
+		7A34EB5C8D4E9D321A3FE9CC = {
+			isa = PBXGroup;
+			children = (
+				D48C07FC9FC9D1FB482FA8DF /* Packages */,
+				39C19FA41FC70558825EAFB9 /* RemoteScreenHost */,
+				358DD3EF0E868B912E163C37 /* Frameworks */,
+				965DE8EDBE325071BFC33980 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		965DE8EDBE325071BFC33980 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8261071DF436332D78E8F706 /* RemoteScreenHost.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D48C07FC9FC9D1FB482FA8DF /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				8EA4E51E921DD60B67278D3A /* RemoteScreenKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		60AEEEFD07BE34BD003519E1 /* RemoteScreenHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AE886E4563C392A6A58E845D /* Build configuration list for PBXNativeTarget "RemoteScreenHost" */;
+			buildPhases = (
+				F9F0758CB4160AE994E4A4D9 /* Sources */,
+				F5061B93D6C629DFD8E18192 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RemoteScreenHost;
+			packageProductDependencies = (
+				32BD76909848AA1D2AD59DD7 /* RemoteScreenKit */,
+			);
+			productName = RemoteScreenHost;
+			productReference = 8261071DF436332D78E8F706 /* RemoteScreenHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A5D819B381CB247FA1404569 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					60AEEEFD07BE34BD003519E1 = {
+						DevelopmentTeam = BXF6NL6CL5;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 817D94EBD2F1D88FD9AEFD3F /* Build configuration list for PBXProject "RemoteScreenHost" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 7A34EB5C8D4E9D321A3FE9CC;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BA41E6B568D45A0389FDD4DC /* XCLocalSwiftPackageReference "../shared/RemoteScreenKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 965DE8EDBE325071BFC33980 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				60AEEEFD07BE34BD003519E1 /* RemoteScreenHost */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F9F0758CB4160AE994E4A4D9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DF78DDBDD69A53D00E6ADB85 /* Authenticator.swift in Sources */,
+				3D67790CFF87C4A665FE09D8 /* HostController.swift in Sources */,
+				154341A300F115ECC25CDF22 /* HostServer.swift in Sources */,
+				4F249AE7B1B703694B78FA5D /* RemoteScreenHostApp.swift in Sources */,
+				3164A9B0FC658B00CA69CE4D /* TLSIdentityStore.swift in Sources */,
+				0F88951B2D8124C91E641F8B /* VirtualDisplay.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		498B6DD8FDDAF13CF11C5E22 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = BXF6NL6CL5;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		9242E89DF80039F1B9BEE56A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RemoteScreenHost/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "RemoteScreen Helper";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RemoteScreen Helper lets your iPhone size its display on this Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kish.remotescreen.host;
+				PRODUCT_NAME = "RemoteScreen Helper";
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "RemoteScreenHost/RemoteScreenHost-Bridging-Header.h";
+			};
+			name = Debug;
+		};
+		BFAD7C0A2C36E8779C32A1CB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RemoteScreenHost/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "RemoteScreen Helper";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RemoteScreen Helper lets your iPhone size its display on this Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kish.remotescreen.host;
+				PRODUCT_NAME = "RemoteScreen Helper";
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "RemoteScreenHost/RemoteScreenHost-Bridging-Header.h";
+			};
+			name = Release;
+		};
+		CAF8DBA9FE4F0AABAE3E9217 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = BXF6NL6CL5;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		817D94EBD2F1D88FD9AEFD3F /* Build configuration list for PBXProject "RemoteScreenHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CAF8DBA9FE4F0AABAE3E9217 /* Debug */,
+				498B6DD8FDDAF13CF11C5E22 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AE886E4563C392A6A58E845D /* Build configuration list for PBXNativeTarget "RemoteScreenHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9242E89DF80039F1B9BEE56A /* Debug */,
+				BFAD7C0A2C36E8779C32A1CB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		BA41E6B568D45A0389FDD4DC /* XCLocalSwiftPackageReference "../shared/RemoteScreenKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../shared/RemoteScreenKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		32BD76909848AA1D2AD59DD7 /* RemoteScreenKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RemoteScreenKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A5D819B381CB247FA1404569 /* Project object */;
+}

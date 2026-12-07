@@ -1,0 +1,10 @@
+build/
+*.xcuserstate
+xcuserdata/
+.build/
+.swiftpm/
+.DS_Store
+DerivedData/
+*.ipa
+.claude/settings.local.json
+__pycache__/

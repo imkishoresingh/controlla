@@ -1,0 +1,356 @@
+import Foundation
+import Network
+import RemoteScreenKit
+import Security
+import UIKit
+
+/// Drives one Screen Sharing session with a Mac: login, picture and input.
+final class ConnectionManager: ObservableObject {
+    enum Phase: Equatable {
+        case idle
+        case login(error: String?)
+        case authenticating
+        case connected
+        case failed(String)
+    }
+
+    /// How many Mac pixels each iPhone point gets: higher means more room and smaller text.
+    static let textScales: [(label: String, value: Double)] = [
+        ("Larger Text", 1.5), ("Default", 2.0), ("More Space", 2.5),
+    ]
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var host: HostEntry?
+    @Published private(set) var hostName: String = ""
+    @Published private(set) var notice: String?
+    @Published private(set) var videoSize: CGSize = .zero
+    @Published private(set) var hasPicture = false
+    @Published var textScale: Double = UserDefaults.standard.object(forKey: "textScale") as? Double ?? 2.0 {
+        didSet {
+            UserDefaults.standard.set(textScale, forKey: "textScale")
+            applyDisplayMode()
+        }
+    }
+
+    /// Ask the Mac for an HDR display (on iPhones whose screen can show it).
+    @Published var hdrEnabled: Bool = UserDefaults.standard.object(forKey: "hdr") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(hdrEnabled, forKey: "hdr")
+            applyDisplayMode()
+        }
+    }
+
+    /// Play the Mac's sound on the iPhone.
+    @Published var soundEnabled: Bool = UserDefaults.standard.object(forKey: "sound") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(soundEnabled, forKey: "sound")
+            updateSound()
+        }
+    }
+
+    /// Whether this iPhone's screen can show HDR at all.
+    var hdrSupported: Bool { UIScreen.main.potentialEDRHeadroom > 1 }
+
+    let renderer = FrameRenderer()
+    private let sound = SoundRelay()
+
+    private var client: RFBClient?
+    private var userClosed = false
+    private var usedSavedCredentials = false
+    private var pendingRemember: (user: String, pass: String)?
+    private var viewSize: CGSize?
+    private var resumeHost: HostEntry?
+    /// The account the current session logged in with, kept in memory only, so a session ended by
+    /// going to the background can be picked up again without asking.
+    private var sessionCredentials: (user: String, pass: String)?
+    private var resumeCredentials: (user: String, pass: String)?
+
+    // Input state (main thread).
+    private var buttons: UInt8 = 0
+    private var shiftDown = Set<UInt16>()
+    private var keysDown: [UInt16: UInt32] = [:]
+    private var scrollRemainder = CGPoint.zero
+
+    // MARK: Connect / disconnect
+
+    func connect(to entry: HostEntry) {
+        disconnect()
+        host = entry
+        hostName = entry.name
+        notice = nil
+        if let saved = CredentialStore.load(for: entry.id) {
+            usedSavedCredentials = true
+            pendingRemember = (saved.username, saved.password)
+            start(username: saved.username, password: saved.password)
+        } else {
+            usedSavedCredentials = false
+            phase = .login(error: nil)
+        }
+    }
+
+    func login(username: String, password: String, remember: Bool) {
+        guard let host else { return }
+        pendingRemember = remember ? (username, password) : nil
+        if !remember { CredentialStore.delete(for: host.id) }
+        usedSavedCredentials = false
+        start(username: username, password: password)
+    }
+
+    func disconnect() {
+        userClosed = true
+        client?.disconnect()
+        client = nil
+        sessionCredentials = nil
+        sound.player = nil
+        renderer.reset()
+        hasPicture = false
+        videoSize = .zero
+        phase = .idle
+    }
+
+    /// iOS suspends a backgrounded app with its connection still open, which would leave the
+    /// Mac on the virtual display indefinitely, so the session ends when the app leaves the screen.
+    /// Ending it cleanly is also what gives the Mac its own screen back.
+    func enterBackground() {
+        guard phase == .connected || phase == .authenticating, let host, let creds = sessionCredentials else { return }
+        resumeHost = host
+        resumeCredentials = creds
+        let task = UIApplication.shared.beginBackgroundTask(withName: "Disconnect")
+        disconnect()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { UIApplication.shared.endBackgroundTask(task) }
+    }
+
+    /// Picks the session back up if it was ended by going to the background.
+    func enterForeground() {
+        let host = resumeHost, creds = resumeCredentials
+        resumeHost = nil
+        resumeCredentials = nil
+        guard let host, let creds, phase == .idle else { return }
+        self.host = host
+        hostName = host.name
+        notice = nil
+        pendingRemember = nil
+        usedSavedCredentials = CredentialStore.load(for: host.id) != nil
+        start(username: creds.user, password: creds.pass)
+    }
+
+    /// Whether a session will be picked up again when the app returns.
+    var isResuming: Bool { resumeHost != nil }
+
+    var savedUsername: String? {
+        host.flatMap { CredentialStore.load(for: $0.id)?.username }
+    }
+
+    private func start(username: String, password: String) {
+        guard let host else { return }
+        client?.disconnect()
+        userClosed = false
+        sessionCredentials = (username, password)
+        phase = .authenticating
+        buttons = 0
+        shiftDown = []
+        keysDown = [:]
+
+        let client = RFBClient(endpoint: host.endpoint)
+        client.onConnected = { [weak self, weak client] info in
+            guard let self, let client, self.client === client else { return }
+            self.sessionStarted(info)
+        }
+        client.onFramebufferSize = { [weak self, weak client] size in
+            guard let self, let client, self.client === client else { return }
+            self.videoSize = size
+        }
+        client.onClose = { [weak self, weak client] error in
+            guard let self, let client, self.client === client else { return }
+            self.sessionEnded(error)
+        }
+        client.onSound = { [sound] unit in sound.play(unit) }
+        renderer.source = { [weak self, weak client] in
+            guard let image = client?.takeFrameIfChanged() else { return nil }
+            if self?.hasPicture == false { self?.hasPicture = true }
+            return image
+        }
+        self.client = client
+        applyDisplayMode()
+        client.connect(username: username, password: password)
+    }
+
+    private func sessionStarted(_ info: RFBClient.SessionInfo) {
+        if let host, let creds = pendingRemember {
+            CredentialStore.save(username: creds.user, password: creds.pass, for: host.id)
+        }
+        pendingRemember = nil
+        if !info.name.isEmpty { hostName = info.name }
+        if info.observeOnly {
+            notice = "This account can only watch the Mac's screen, not control it."
+        } else if !info.highPerformance {
+            notice = "This Mac can't create a virtual display, so you're seeing its own screen."
+        }
+        phase = .connected
+        renderer.start()
+        updateSound()
+    }
+
+    private func updateSound() {
+        if soundEnabled, phase == .connected {
+            if sound.player == nil { sound.player = AudioPlayer() }
+        } else {
+            sound.player = nil
+        }
+    }
+
+    private func sessionEnded(_ error: Error?) {
+        client = nil
+        sessionCredentials = nil
+        sound.player = nil
+        renderer.reset()
+        hasPicture = false
+        guard !userClosed else { return }
+        if case RFBClient.RFBError.authFailed(let reason)? = error {
+            if usedSavedCredentials, let host { CredentialStore.delete(for: host.id) }
+            usedSavedCredentials = false
+            pendingRemember = nil
+            phase = .login(error: reason)
+        } else {
+            phase = .failed(error?.localizedDescription ?? "The connection was closed.")
+        }
+    }
+
+    // MARK: Display size
+
+    /// Called by the remote view whenever its size (orientation) changes, in points.
+    func viewSizeChanged(_ size: CGSize) {
+        viewSize = size
+        applyDisplayMode()
+    }
+
+    private func applyDisplayMode() {
+        guard let client else { return }
+        // Before the remote view has laid out, assume it will fill the screen.
+        let size = viewSize ?? UIScreen.main.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        var w = size.width * textScale, h = size.height * textScale
+        // The Mac's virtual displays top out at 3840×2160 pixels.
+        let fit = min(1, 3840 / w, 2160 / h)
+        w = (w * fit).rounded(.down); h = (h * fit).rounded(.down)
+        let pw = max(Int(w) & ~1, 320), ph = max(Int(h) & ~1, 240)
+        let hdr = hdrEnabled && hdrSupported && !RFBClient.hevcUnavailable
+        client.setDisplayMode(.init(pixelWidth: pw, pixelHeight: ph, pointWidth: pw, pointHeight: ph, hdr: hdr))
+    }
+
+    // MARK: Input
+
+    func send(_ message: Message) {
+        guard let client else { return }
+        switch message {
+        case let .pointer(kind, x, y, button):
+            let size = client.framebufferSize
+            guard size.width > 0 else { return }
+            let px = Int((CGFloat(x) * (size.width - 1)).rounded())
+            let py = Int((CGFloat(y) * (size.height - 1)).rounded())
+            let bit: UInt8 = button == .left ? 1 : (button == .middle ? 2 : 4)
+            switch kind {
+            case .down: buttons |= bit
+            case .up: buttons &= ~bit
+            case .move: break
+            }
+            client.pointer(x: px, y: py, buttons: buttons)
+
+        case let .scroll(dx, dy):
+            scrollRemainder.x += CGFloat(dx)
+            scrollRemainder.y += CGFloat(dy)
+            let ix = Int(scrollRemainder.x), iy = Int(scrollRemainder.y)
+            guard ix != 0 || iy != 0 else { return }
+            scrollRemainder.x -= CGFloat(ix)
+            scrollRemainder.y -= CGFloat(iy)
+            client.scroll(dx: ix, dy: iy)
+
+        case let .key(usage, down):
+            if Keysyms.isShift(usage) {
+                if down { shiftDown.insert(usage) } else { shiftDown.remove(usage) }
+            }
+            if down {
+                guard let sym = Keysyms.forUsage(usage, shift: !shiftDown.isEmpty) else { return }
+                keysDown[usage] = sym
+                client.key(sym, down: true)
+            } else if let sym = keysDown.removeValue(forKey: usage) {
+                client.key(sym, down: false)
+            }
+
+        case let .text(text):
+            for c in text {
+                guard let sym = Keysyms.forCharacter(c) else { continue }
+                client.key(sym, down: true)
+                client.key(sym, down: false)
+            }
+
+        default:
+            break
+        }
+    }
+}
+
+/// Hands the Mac's sound from the media thread to whichever player is current (none when sound
+/// is off).
+final class SoundRelay {
+    private let lock = NSLock()
+    private var current: AudioPlayer?
+
+    var player: AudioPlayer? {
+        get { lock.lock(); defer { lock.unlock() }; return current }
+        set {
+            lock.lock()
+            let old = current
+            current = newValue
+            lock.unlock()
+            if old !== newValue { old?.stop() }
+        }
+    }
+
+    func play(_ unit: Data) { player?.enqueue(unit) }
+}
+
+/// Mac account credentials, stored only in the iPhone's Keychain (this device only).
+enum CredentialStore {
+    private static let service = "com.kish.remotescreen.credentials"
+
+    struct Credentials: Codable {
+        let username: String
+        let password: String
+    }
+
+    static func save(username: String, password: String, for hostID: String) {
+        guard let data = try? JSONEncoder().encode(Credentials(username: username, password: password)) else { return }
+        delete(for: hostID)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: hostID,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+            kSecValueData as String: data,
+        ]
+        SecItemAdd(query as CFDictionary, nil)
+    }
+
+    static func load(for hostID: String) -> Credentials? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: hostID,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return try? JSONDecoder().decode(Credentials.self, from: data)
+    }
+
+    static func delete(for hostID: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: hostID,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
