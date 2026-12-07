@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import Network
-import RemoteScreenKit
+import ControllaKit
 
 /// TLS listener used by the iPhone only to size the phone display. Screen contents and
 /// input go through macOS's built-in Screen Sharing, not through this helper.
@@ -21,11 +21,11 @@ final class HostServer {
     }
 
     func start() throws {
-        let params = NWParameters.remoteScreenTLS { options in
+        let params = NWParameters.controllaTLS { options in
             sec_protocol_options_set_local_identity(options, sec_identity_create(self.identity)!)
         }
         params.allowLocalEndpointReuse = true
-        let listener = try NWListener(using: params, on: NWEndpoint.Port(rawValue: RemoteScreen.defaultPort)!)
+        let listener = try NWListener(using: params, on: NWEndpoint.Port(rawValue: Controlla.defaultPort)!)
         listener.stateUpdateHandler = { state in NSLog("[Helper] listener: \(state)") }
         listener.newConnectionHandler = { [weak self] conn in self?.accept(conn) }
         listener.start(queue: queue)
@@ -94,7 +94,7 @@ final class ClientSession {
 
     func start() {
         channel.onReady = { [weak self] in
-            self?.channel.send(.hello(version: RemoteScreen.protocolVersion, deviceName: Host.current().localizedName ?? "Mac", supportsHEVC: false))
+            self?.channel.send(.hello(version: Controlla.protocolVersion, deviceName: Host.current().localizedName ?? "Mac", supportsHEVC: false))
         }
         channel.onMessage = { [weak self] m in self?.handle(m) }
         channel.onClose = { [weak self] _ in self?.cleanup() }

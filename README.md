@@ -1,4 +1,4 @@
-# RemoteScreen — control your Mac from your iPhone
+# Controlla — control your Mac from your iPhone
 
 The iPhone app connects straight to macOS's **built-in Screen Sharing**
 (System Settings › General › Sharing › Screen Sharing). Nothing is installed on the Mac.
@@ -58,18 +58,18 @@ The code is this project's own.
 
 ## Layout
 - `ios/`: the iPhone app (XcodeGen `project.yml`).
-  - `ios/RemoteScreen/RFB/RFBClient.swift`: the Screen Sharing protocol (login, encryption, display, input).
-  - `ios/RemoteScreen/RFB/MediaOffer.swift` / `MediaSession.swift` / `SRTP.swift`: the High Performance stream.
-  - `ios/RemoteScreen/RFB/AudioPlayer.swift`: AAC-ELD decoding and playback.
-  - `ios/RemoteScreen/FrameRenderer.swift`: puts the picture on screen.
-  - `ios/RemoteScreen/ConnectionManager.swift`: session lifecycle, settings, background/resume.
+  - `ios/Controlla/RFB/RFBClient.swift`: the Screen Sharing protocol (login, encryption, display, input).
+  - `ios/Controlla/RFB/MediaOffer.swift` / `MediaSession.swift` / `SRTP.swift`: the High Performance stream.
+  - `ios/Controlla/RFB/AudioPlayer.swift`: AAC-ELD decoding and playback.
+  - `ios/Controlla/FrameRenderer.swift`: puts the picture on screen.
+  - `ios/Controlla/ConnectionManager.swift`: session lifecycle, settings, background/resume.
 - `mac/`, `shared/`, `protocol/`: the earlier custom-helper prototype. The iPhone app no longer
-  uses them, apart from a few input types it borrows from `shared/RemoteScreenKit`.
+  uses them, apart from a few input types it borrows from `shared/ControllaKit`.
 - `tools/vnc_probe.py`: a diagnostic probe for the Mac's Screen Sharing server.
 
 ## Build and install
 ```
 cd ios && xcodegen generate
-xcodebuild -project RemoteScreen.xcodeproj -scheme RemoteScreen -destination 'generic/platform=iOS' -derivedDataPath build -allowProvisioningUpdates build
-xcrun devicectl device install app --device <iPhone UDID> build/Build/Products/Debug-iphoneos/RemoteScreen.app
+xcodebuild -project Controlla.xcodeproj -scheme Controlla -destination 'generic/platform=iOS' -derivedDataPath build -allowProvisioningUpdates build
+xcrun devicectl device install app --device <iPhone UDID> build/Build/Products/Debug-iphoneos/Controlla.app
 ```

@@ -1,7 +1,7 @@
 import AppKit
 
 /// Invisible agent (LSUIElement, no menu bar item). Quit it with:
-///   pkill -x "RemoteScreen Helper"
+///   pkill -x "Controlla Helper"
 /// and remove it from System Settings → General → Login Items.
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate {

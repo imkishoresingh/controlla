@@ -57,7 +57,7 @@ final class VirtualDisplayManager {
         maxPixels = needed
         let descriptor = CGVirtualDisplayDescriptor()
         descriptor.setDispatchQueue(DispatchQueue.main)
-        descriptor.name = "iPhone (RemoteScreen)"
+        descriptor.name = "iPhone (Controlla)"
         descriptor.maxPixelsWide = UInt32(needed)
         descriptor.maxPixelsHigh = UInt32(needed)
         // Physical size assumes ~110 logical points per inch so macOS treats it like a normal panel.

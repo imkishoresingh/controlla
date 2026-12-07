@@ -1,8 +1,8 @@
 import Foundation
 
-public enum RemoteScreen {
+public enum Controlla {
     public static let protocolVersion: UInt16 = 1
-    public static let serviceType = "_remotescreen._tcp"
+    public static let serviceType = "_controlla._tcp"
     public static let defaultPort: UInt16 = 47800
     public static let maxFrameLength = 16 * 1024 * 1024
 }
@@ -193,7 +193,7 @@ public struct FrameParser {
             let start = buffer.startIndex
             var length = 0
             for i in 0 ..< 4 { length |= Int(buffer[start + i]) << (8 * i) }
-            guard length >= 1, length <= RemoteScreen.maxFrameLength else { throw ProtocolError.frameTooLarge(length) }
+            guard length >= 1, length <= Controlla.maxFrameLength else { throw ProtocolError.frameTooLarge(length) }
             guard buffer.count >= 4 + length else { break }
             let type = buffer[start + 4]
             let payload = buffer.subdata(in: (start + 5) ..< (start + 4 + length))

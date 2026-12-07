@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct RemoteScreenApp: App {
+struct ControllaApp: App {
     @StateObject private var browser = HostBrowser()
     @StateObject private var connection = ConnectionManager()
     @Environment(\.scenePhase) private var scenePhase
@@ -60,7 +60,7 @@ struct HostListView: View {
                     }
                 }
             }
-            .navigationTitle("RemoteScreen")
+            .navigationTitle("Controlla")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { showSettings = true } label: { Image(systemName: "gearshape") }
@@ -82,7 +82,7 @@ struct HostListView: View {
             .onAppear { browser.start() }
         }
         .sheet(isPresented: sheetBinding) { ConnectSheet() }
-        .fullScreenCover(isPresented: remoteBinding) { RemoteScreenView() }
+        .fullScreenCover(isPresented: remoteBinding) { ControllaView() }
     }
 
     private func hostRow(_ host: HostEntry) -> some View {
@@ -217,7 +217,7 @@ struct ConnectSheet: View {
 
 // MARK: - Remote screen
 
-struct RemoteScreenView: View {
+struct ControllaView: View {
     @EnvironmentObject var connection: ConnectionManager
     @State private var mode: InputMode = InputMode(rawValue: UserDefaults.standard.string(forKey: "inputMode") ?? "") ?? .direct
     @State private var showStats = false

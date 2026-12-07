@@ -1,7 +1,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
-import RemoteScreenKit
+import ControllaKit
 import ServiceManagement
 
 /// Background helper: no windows, no menu bar item. Starts at login.

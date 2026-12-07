@@ -1,6 +1,6 @@
 import Foundation
 import Network
-import RemoteScreenKit
+import ControllaKit
 import Security
 import UIKit
 
@@ -312,7 +312,7 @@ final class SoundRelay {
 
 /// Mac account credentials, stored only in the iPhone's Keychain (this device only).
 enum CredentialStore {
-    private static let service = "com.kish.remotescreen.credentials"
+    private static let service = "com.kish.controlla.credentials"
 
     struct Credentials: Codable {
         let username: String

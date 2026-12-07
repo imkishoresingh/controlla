@@ -1,39 +1,39 @@
-name: RemoteScreenHost
+name: ControllaHost
 options:
-  bundleIdPrefix: com.kish.remotescreen
+  bundleIdPrefix: com.kish.controlla
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
 packages:
-  RemoteScreenKit:
-    path: ../shared/RemoteScreenKit
+  ControllaKit:
+    path: ../shared/ControllaKit
 settings:
   base:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: BXF6NL6CL5
     CODE_SIGN_STYLE: Automatic
 targets:
-  RemoteScreenHost:
+  ControllaHost:
     type: application
     platform: macOS
     sources:
-      - path: RemoteScreenHost
+      - path: ControllaHost
     dependencies:
-      - package: RemoteScreenKit
+      - package: ControllaKit
       - sdk: OpenDirectory.framework
       - sdk: ServiceManagement.framework
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kish.remotescreen.host
-        PRODUCT_NAME: RemoteScreen Helper
-        SWIFT_OBJC_BRIDGING_HEADER: RemoteScreenHost/RemoteScreenHost-Bridging-Header.h
+        PRODUCT_BUNDLE_IDENTIFIER: com.kish.controlla.host
+        PRODUCT_NAME: Controlla Helper
+        SWIFT_OBJC_BRIDGING_HEADER: ControllaHost/ControllaHost-Bridging-Header.h
         ENABLE_HARDENED_RUNTIME: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_LSUIElement: YES
-        INFOPLIST_KEY_CFBundleDisplayName: RemoteScreen Helper
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: RemoteScreen Helper lets your iPhone size its display on this Mac.
+        INFOPLIST_KEY_CFBundleDisplayName: Controlla Helper
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Controlla Helper lets your iPhone size its display on this Mac.
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "1"
     info:
-      path: RemoteScreenHost/Info.plist
+      path: ControllaHost/Info.plist

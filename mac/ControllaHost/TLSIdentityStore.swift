@@ -1,14 +1,14 @@
 import Foundation
-import RemoteScreenKit
+import ControllaKit
 import Security
 
 /// Creates (once) and loads the host's self-signed TLS identity.
 enum TLSIdentityStore {
-    private static let passphrase = "remotescreen-local"
+    private static let passphrase = "controlla-local"
 
     static var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("RemoteScreenHost", isDirectory: true)
+        return base.appendingPathComponent("ControllaHost", isDirectory: true)
     }
 
     private static var p12URL: URL { directory.appendingPathComponent("identity.p12") }
@@ -49,7 +49,7 @@ enum TLSIdentityStore {
             try? fm.removeItem(at: cert)
         }
         try run(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256", "-days", "3650",
-                 "-subj", "/CN=RemoteScreen Host", "-keyout", key.path, "-out", cert.path])
+                 "-subj", "/CN=Controlla Host", "-keyout", key.path, "-out", cert.path])
         try run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", p12URL.path,
                  "-passout", "pass:\(passphrase)",
                  "-certpbe", "PBE-SHA1-3DES", "-keypbe", "PBE-SHA1-3DES", "-macalg", "sha1"])

@@ -1,0 +1,389 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		098150127E260D420FF6C04A /* ControllaHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3794EB2EE66A1092A1D98D16 /* ControllaHostApp.swift */; };
+		1B429F29A5ABBA61D3BC4D58 /* Authenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57EC42E1530F2D412F67F3CD /* Authenticator.swift */; };
+		2022BF2452683F66529A5CF7 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 072AD27CA3209E3B97EC86B6 /* ServiceManagement.framework */; };
+		2C28A24026AE3740F9E3EB4F /* HostServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C1BD1E701E642C8FBEFBB9 /* HostServer.swift */; };
+		9C390E65E6B586C309948247 /* OpenDirectory.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 395A6F3B8E7BA654CBFFA768 /* OpenDirectory.framework */; };
+		A053841D879483E7B5C968A2 /* HostController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F272EE778E57FBF80C5EA8FE /* HostController.swift */; };
+		B7E8E05DEB402EA5CA6FA061 /* TLSIdentityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45D840BBFA7F90A7ABF6D82 /* TLSIdentityStore.swift */; };
+		C447BAD58A1D83E863D95F0D /* VirtualDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE933EC2F96CEC34C350DC83 /* VirtualDisplay.swift */; };
+		E4A864A8103FF458017496A7 /* ControllaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70516659F4137B665E9D0CF /* ControllaKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		072AD27CA3209E3B97EC86B6 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
+		27C1BD1E701E642C8FBEFBB9 /* HostServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostServer.swift; sourceTree = "<group>"; };
+		3794EB2EE66A1092A1D98D16 /* ControllaHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllaHostApp.swift; sourceTree = "<group>"; };
+		395A6F3B8E7BA654CBFFA768 /* OpenDirectory.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OpenDirectory.framework; path = System/Library/Frameworks/OpenDirectory.framework; sourceTree = SDKROOT; };
+		3D513E373EA65BB4101E82A8 /* ControllaHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ControllaHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		54A8F6F62B96320765B5E4FF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		57EC42E1530F2D412F67F3CD /* Authenticator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Authenticator.swift; sourceTree = "<group>"; };
+		7A40C524E3E8401AC8752EA0 /* ControllaHost-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ControllaHost-Bridging-Header.h"; sourceTree = "<group>"; };
+		AE933EC2F96CEC34C350DC83 /* VirtualDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualDisplay.swift; sourceTree = "<group>"; };
+		DB32BA10170800AA2FA54244 /* CGVirtualDisplay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CGVirtualDisplay.h; sourceTree = "<group>"; };
+		E45D840BBFA7F90A7ABF6D82 /* TLSIdentityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSIdentityStore.swift; sourceTree = "<group>"; };
+		EC28EA7D0B0CF0AB80A8FC73 /* ControllaKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ControllaKit; path = ../shared/ControllaKit; sourceTree = SOURCE_ROOT; };
+		F272EE778E57FBF80C5EA8FE /* HostController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostController.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		011DD335D255872D7E4CF556 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E4A864A8103FF458017496A7 /* ControllaKit in Frameworks */,
+				9C390E65E6B586C309948247 /* OpenDirectory.framework in Frameworks */,
+				2022BF2452683F66529A5CF7 /* ServiceManagement.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3533322E65F841B8143F0D33 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				EC28EA7D0B0CF0AB80A8FC73 /* ControllaKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		4582DCA20F355113D9779175 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				395A6F3B8E7BA654CBFFA768 /* OpenDirectory.framework */,
+				072AD27CA3209E3B97EC86B6 /* ServiceManagement.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		9C992DC8E6351903408A23CC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3D513E373EA65BB4101E82A8 /* ControllaHost.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EA0BB4A78CD3FCFDBFD626A0 = {
+			isa = PBXGroup;
+			children = (
+				F57FB3FB1BC3BCFDB6E85631 /* ControllaHost */,
+				3533322E65F841B8143F0D33 /* Packages */,
+				4582DCA20F355113D9779175 /* Frameworks */,
+				9C992DC8E6351903408A23CC /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F57FB3FB1BC3BCFDB6E85631 /* ControllaHost */ = {
+			isa = PBXGroup;
+			children = (
+				57EC42E1530F2D412F67F3CD /* Authenticator.swift */,
+				DB32BA10170800AA2FA54244 /* CGVirtualDisplay.h */,
+				7A40C524E3E8401AC8752EA0 /* ControllaHost-Bridging-Header.h */,
+				3794EB2EE66A1092A1D98D16 /* ControllaHostApp.swift */,
+				F272EE778E57FBF80C5EA8FE /* HostController.swift */,
+				27C1BD1E701E642C8FBEFBB9 /* HostServer.swift */,
+				54A8F6F62B96320765B5E4FF /* Info.plist */,
+				E45D840BBFA7F90A7ABF6D82 /* TLSIdentityStore.swift */,
+				AE933EC2F96CEC34C350DC83 /* VirtualDisplay.swift */,
+			);
+			path = ControllaHost;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2AE7307EE1FA9AB31028DF51 /* ControllaHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 101259A0B615642D33C6248E /* Build configuration list for PBXNativeTarget "ControllaHost" */;
+			buildPhases = (
+				D2340FC80B22A8862F9B3819 /* Sources */,
+				011DD335D255872D7E4CF556 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ControllaHost;
+			packageProductDependencies = (
+				C70516659F4137B665E9D0CF /* ControllaKit */,
+			);
+			productName = ControllaHost;
+			productReference = 3D513E373EA65BB4101E82A8 /* ControllaHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2539B96A820A0147699FA246 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					2AE7307EE1FA9AB31028DF51 = {
+						DevelopmentTeam = BXF6NL6CL5;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 75F8C4284F0ACB2A098E05E4 /* Build configuration list for PBXProject "ControllaHost" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = EA0BB4A78CD3FCFDBFD626A0;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B27EF575978800BCD938DB19 /* XCLocalSwiftPackageReference "../shared/ControllaKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9C992DC8E6351903408A23CC /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2AE7307EE1FA9AB31028DF51 /* ControllaHost */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D2340FC80B22A8862F9B3819 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1B429F29A5ABBA61D3BC4D58 /* Authenticator.swift in Sources */,
+				098150127E260D420FF6C04A /* ControllaHostApp.swift in Sources */,
+				A053841D879483E7B5C968A2 /* HostController.swift in Sources */,
+				2C28A24026AE3740F9E3EB4F /* HostServer.swift in Sources */,
+				B7E8E05DEB402EA5CA6FA061 /* TLSIdentityStore.swift in Sources */,
+				C447BAD58A1D83E863D95F0D /* VirtualDisplay.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5C25114A5D249A60EE224E57 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ControllaHost/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Controlla Helper";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Controlla Helper lets your iPhone size its display on this Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kish.controlla.host;
+				PRODUCT_NAME = "Controlla Helper";
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "ControllaHost/ControllaHost-Bridging-Header.h";
+			};
+			name = Release;
+		};
+		8769CFC285E03E8FF71F061B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ControllaHost/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Controlla Helper";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Controlla Helper lets your iPhone size its display on this Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kish.controlla.host;
+				PRODUCT_NAME = "Controlla Helper";
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "ControllaHost/ControllaHost-Bridging-Header.h";
+			};
+			name = Debug;
+		};
+		993D1743604494A58839853D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = BXF6NL6CL5;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A542B6B5835B307532FF5EA5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = BXF6NL6CL5;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		101259A0B615642D33C6248E /* Build configuration list for PBXNativeTarget "ControllaHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8769CFC285E03E8FF71F061B /* Debug */,
+				5C25114A5D249A60EE224E57 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		75F8C4284F0ACB2A098E05E4 /* Build configuration list for PBXProject "ControllaHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				993D1743604494A58839853D /* Debug */,
+				A542B6B5835B307532FF5EA5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B27EF575978800BCD938DB19 /* XCLocalSwiftPackageReference "../shared/ControllaKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../shared/ControllaKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C70516659F4137B665E9D0CF /* ControllaKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ControllaKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 2539B96A820A0147699FA246 /* Project object */;
+}

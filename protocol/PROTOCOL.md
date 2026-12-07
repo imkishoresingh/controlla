@@ -1,8 +1,8 @@
-# RemoteScreen wire protocol (v1)
+# Controlla wire protocol (v1)
 
 Transport: a single TCP connection wrapped in TLS 1.2+ (the host uses a self-signed
 certificate, which the client pins on first use by SHA-256 fingerprint of its DER).
-Default port **47800**; Bonjour service type **`_remotescreen._tcp`**.
+Default port **47800**; Bonjour service type **`_controlla._tcp`**.
 
 ## Framing
 

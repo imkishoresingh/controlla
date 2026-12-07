@@ -117,7 +117,7 @@ public enum CertificateFingerprint {
 
 public extension NWParameters {
     /// TCP + TLS parameters with low-latency TCP options.
-    static func remoteScreenTLS(configure: (sec_protocol_options_t) -> Void) -> NWParameters {
+    static func controllaTLS(configure: (sec_protocol_options_t) -> Void) -> NWParameters {
         let tls = NWProtocolTLS.Options()
         sec_protocol_options_set_min_tls_protocol_version(tls.securityProtocolOptions, .TLSv12)
         configure(tls.securityProtocolOptions)

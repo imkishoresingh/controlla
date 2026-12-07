@@ -1,6 +1,6 @@
 import AVFoundation
 import GameController
-import RemoteScreenKit
+import ControllaKit
 import UIKit
 
 enum InputMode: String, CaseIterable, Identifiable {
