@@ -60,6 +60,8 @@ struct HostListView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { LogoBackground() }
             .navigationTitle("Controlla")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -286,6 +288,28 @@ struct ControllaView: View {
                 .background(.black.opacity(0.45), in: Circle())
                 .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 1))
         }
+    }
+}
+
+// MARK: - Background
+
+/// The Controlla mark, huge and faint, behind the app's screens.
+struct LogoBackground: View {
+    var body: some View {
+        GeometryReader { geo in
+            let side = max(geo.size.width, geo.size.height) * 0.9
+            Image("Logo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: side, height: side)
+                .rotationEffect(.degrees(35))
+                .opacity(0.08)
+                .position(x: geo.size.width * 0.9, y: geo.size.height * 0.56)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		1D14FD8777DC5086F878B1DC /* MediaSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42CF6505A26F9441C2E9A9DD /* MediaSession.swift */; };
 		2A38E6F2C9035332F559A82C /* SRTP.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF4E5447412C4821EF312BB /* SRTP.swift */; };
+		2B382E6EDC4A5996DB1AAFDC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 31B0F8D525139C62B77B5437 /* Assets.xcassets */; };
 		3BAC25EE4D873E43CB5D5F04 /* BigUInt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CDF97CC2D3FD98597D21613 /* BigUInt.swift */; };
 		6653198AA09209C65A917873 /* RemoteDisplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800FE0C1B15CFABDB0C4F9F /* RemoteDisplayView.swift */; };
 		6ABEBB70DD215DDAE025007D /* Keysyms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E873C0CA3B538ECED19066B /* Keysyms.swift */; };
@@ -26,6 +27,7 @@
 		27300CAAD7E3806F1AB6C8AD /* ConnectionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionManager.swift; sourceTree = "<group>"; };
 		2E873C0CA3B538ECED19066B /* Keysyms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keysyms.swift; sourceTree = "<group>"; };
 		2F81A50590FCF102F830308B /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		31B0F8D525139C62B77B5437 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		376A9E3378614C07BD2F7E64 /* FrameRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameRenderer.swift; sourceTree = "<group>"; };
 		3ED4F75ECB43C7BEF68EA508 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		42CF6505A26F9441C2E9A9DD /* MediaSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSession.swift; sourceTree = "<group>"; };
@@ -96,6 +98,7 @@
 		E09DA0A01FFFFDC87A84E351 /* Controlla */ = {
 			isa = PBXGroup;
 			children = (
+				31B0F8D525139C62B77B5437 /* Assets.xcassets */,
 				27300CAAD7E3806F1AB6C8AD /* ConnectionManager.swift */,
 				376A9E3378614C07BD2F7E64 /* FrameRenderer.swift */,
 				ECEAFEE0A0C938717A5C0D2D /* HostBrowser.swift */,
@@ -115,6 +118,7 @@
 			buildConfigurationList = C76FE6D54396032F21EE1FD1 /* Build configuration list for PBXNativeTarget "Controlla" */;
 			buildPhases = (
 				4E674DA86BC7170D7CF4158D /* Sources */,
+				6C3806D98510EED89A8E9D80 /* Resources */,
 				78EC628F2AF2778223C20D0C /* Frameworks */,
 			);
 			buildRules = (
@@ -165,6 +169,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6C3806D98510EED89A8E9D80 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B382E6EDC4A5996DB1AAFDC /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4E674DA86BC7170D7CF4158D /* Sources */ = {
