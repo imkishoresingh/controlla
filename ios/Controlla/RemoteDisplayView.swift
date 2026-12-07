@@ -40,6 +40,16 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
     private var lastLongPressPoint = CGPoint.zero
     private var lastPinchCentroid = CGPoint.zero
 
+    /// What the current two-finger gesture is: decided once per gesture, so a scroll never turns
+    /// into a zoom halfway (or the reverse) because the fingers drifted apart a little.
+    private enum TwoFinger { case undecided, scroll, zoom }
+    private var twoFinger = TwoFinger.undecided
+    /// A one-finger drag waits a moment before pressing the mouse, in case a second finger is
+    /// about to land and make it a scroll.
+    private var pendingDrag: DispatchWorkItem?
+    private var dragActive = false
+    private var oneFingerSuppressed = false
+
     // Sticky modifiers from the on-screen key bar (HID usages).
     private(set) var stickyModifiers = Set<UInt16>() { didSet { accessory.update(sticky: stickyModifiers) } }
     private lazy var accessory = KeyAccessoryView(owner: self)
@@ -170,7 +180,15 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         let pair: Set<UIGestureRecognizer> = [g, other]
-        return pair == [pan2, pinch]
+        return pair == [pan2, pinch] || pair == [pan1, pan2] || pair == [pan1, pinch]
+    }
+
+    /// A second finger landed: whatever the first finger started becomes part of the two-finger
+    /// gesture instead.
+    private func secondFingerArrived() {
+        pendingDrag?.cancel()
+        pendingDrag = nil
+        if pan1.state == .began || pan1.state == .changed { oneFingerSuppressed = true }
     }
 
     @objc private func handleTap(_ g: UITapGestureRecognizer) {
@@ -219,18 +237,37 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
             // One-finger drag = mouse drag.
             switch g.state {
             case .began:
+                oneFingerSuppressed = false
+                dragActive = false
                 let t = g.translation(in: contentView)
                 let now = g.location(in: contentView)
                 let start = normalized(CGPoint(x: now.x - t.x, y: now.y - t.y))
-                pointer(.move, start)
-                pointer(.down, start)
-                pointer(.move, normalized(now))
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self, !self.oneFingerSuppressed else { return }
+                    self.pendingDrag = nil
+                    self.dragActive = true
+                    self.pointer(.move, start)
+                    self.pointer(.down, start)
+                    self.pointer(.move, self.normalized(self.pan1))
+                }
+                pendingDrag = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
             case .changed:
-                pointer(.move, normalized(g))
+                if dragActive { pointer(.move, normalized(g)) }
             default:
-                pointer(.up, normalized(g))
+                if let work = pendingDrag, !oneFingerSuppressed {
+                    // A quick flick that ended before the wait: still a drag.
+                    work.perform()
+                    work.cancel()
+                }
+                pendingDrag = nil
+                if dragActive { pointer(.up, normalized(g)) }
+                dragActive = false
+                oneFingerSuppressed = false
             }
         case .trackpad:
+            if g.state == .began { oneFingerSuppressed = false }
+            if oneFingerSuppressed { return }
             let t = g.translation(in: self)
             if g.state == .began { lastPanTranslation = .zero }
             let d = CGPoint(x: t.x - lastPanTranslation.x, y: t.y - lastPanTranslation.y)
@@ -243,12 +280,31 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
 
     @objc private func handleScroll(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: self)
-        if g.state == .began { lastScrollTranslation = .zero }
+        if g.state == .began {
+            lastScrollTranslation = .zero
+            secondFingerArrived()
+            if pinch.state != .began, pinch.state != .changed { twoFinger = .undecided }
+        }
+        if g.state == .ended || g.state == .cancelled || g.state == .failed {
+            if pinch.state != .began, pinch.state != .changed { twoFinger = .undecided }
+            return
+        }
+        // Fingers moving together past a small distance make this a scroll.
+        if twoFinger == .undecided, hypot(t.x, t.y) > 10 {
+            twoFinger = .scroll
+            if dragActive {
+                pointer(.up, normalized(pan1))
+                dragActive = false
+            }
+            if mode == .direct {
+                // The Mac scrolls whatever is under its pointer: put it under the fingers.
+                pointer(.move, normalized(g))
+            }
+        }
+        // Until then, and during a zoom (which pans the view itself), nothing goes to the Mac.
+        guard twoFinger == .scroll else { lastScrollTranslation = t; return }
         let d = CGPoint(x: t.x - lastScrollTranslation.x, y: t.y - lastScrollTranslation.y)
         lastScrollTranslation = t
-        // While pinching, two fingers pan the zoomed view instead of scrolling the Mac.
-        guard pinch.state != .began, pinch.state != .changed else { return }
-        guard g.state == .began || g.state == .changed else { return }
         let r = videoRect
         // Phone points → Mac points, so content follows the finger.
         let k = r.width > 0 && videoSize.width > 0 ? videoSize.width / r.width / max(contentView.transform.a, 1) : 1
@@ -260,7 +316,16 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
         switch g.state {
         case .began:
             lastPinchCentroid = loc
+            secondFingerArrived()
         case .changed:
+            // A pinch only zooms once the fingers have clearly spread or closed, and never in
+            // the middle of a scroll.
+            if twoFinger == .undecided, abs(log(g.scale)) > 0.12 { twoFinger = .zoom }
+            guard twoFinger == .zoom else {
+                if twoFinger == .scroll { g.scale = 1 }
+                lastPinchCentroid = loc
+                return
+            }
             var t = contentView.transform
             // Zoom around the fingers' centroid and follow it as it moves.
             let s = g.scale
@@ -276,6 +341,7 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
             updateCursorView()
         default:
             if contentView.transform.a < 1.05 { resetZoom() }
+            if pan2.state != .began, pan2.state != .changed { twoFinger = .undecided }
         }
     }
 
