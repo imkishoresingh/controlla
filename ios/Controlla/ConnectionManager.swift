@@ -21,7 +21,11 @@ final class ConnectionManager: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle {
         // A mode switch is over once the new session is up, has failed or has been closed.
-        didSet { if phase != .authenticating, isSwitching { isSwitching = false } }
+        didSet {
+            if phase != .authenticating, isSwitching { isSwitching = false }
+            // Don't let the iPhone auto-lock while it's connected (or reconnecting) to a Mac.
+            UIApplication.shared.isIdleTimerDisabled = phase == .connected || phase == .authenticating
+        }
     }
     @Published private(set) var host: HostEntry?
     @Published private(set) var hostName: String = ""
