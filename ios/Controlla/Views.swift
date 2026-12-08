@@ -15,7 +15,9 @@ struct ControllaApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background: connection.enterBackground()
-            case .active: connection.enterForeground()
+            case .active:
+                browser.restart()
+                connection.enterForeground()
             default: break
             }
         }
@@ -29,7 +31,12 @@ struct HostListView: View {
     @EnvironmentObject var connection: ConnectionManager
     @State private var showAdd = false
     @State private var showSettings = false
+    @State private var showAwayHelp = false
     @State private var address = ""
+    /// The Mac whose internet address is being edited.
+    @State private var editingRemote: HostEntry?
+    @State private var remoteAddress = ""
+    @State private var showPublicWarning = false
 
     var body: some View {
         NavigationStack {
@@ -43,12 +50,29 @@ struct HostListView: View {
                     }
                     ForEach(browser.discovered) { host in
                         hostRow(host)
+                            .contextMenu { remoteMenu(host) }
                     }
                 } header: {
                     Text("On This Network")
                 } footer: {
                     if let e = browser.error { Text(e).foregroundStyle(.red) }
-                    else { Text("Turn on Screen Sharing in System Settings › General › Sharing on your Mac.") }
+                    else { Text("Turn on Screen Sharing in System Settings › General › Sharing on your Mac. Touch and hold a Mac to set its internet address for use away from home.") }
+                }
+
+                if !browser.away.isEmpty {
+                    Section {
+                        ForEach(browser.away) { host in
+                            hostRow(host)
+                                .contextMenu { remoteMenu(host) }
+                                .swipeActions {
+                                    Button("Remove", role: .destructive) { browser.setRemoteAddress("", for: host) }
+                                }
+                        }
+                    } header: {
+                        Text("Away from Home")
+                    } footer: {
+                        Text("Reached over the internet through Tailscale or your VPN.")
+                    }
                 }
 
                 if !browser.manual.isEmpty {
@@ -59,6 +83,12 @@ struct HostListView: View {
                         }
                     }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button("Using Controlla away from home?") { showAwayHelp = true }
+                    .font(.footnote)
+                    .buttonStyle(.borderless)
+                    .padding(.vertical, 8)
             }
             .scrollContentBackground(.hidden)
             .background { LogoBackground() }
@@ -72,14 +102,39 @@ struct HostListView: View {
                 }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showAwayHelp) { AwayHelpView() }
             .alert("Add Mac by Address", isPresented: $showAdd) {
-                TextField("192.168.1.20 or mac.local", text: $address)
+                TextField("mac.local or my-mac.tailnet.ts.net", text: $address)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Button("Add") { browser.addManual(address: address); address = "" }
+                    .keyboardType(.URL)
+                Button("Add") {
+                    warnIfPublic(address)
+                    browser.addManual(address: address)
+                    address = ""
+                }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(verbatim: "Port \(HostBrowser.defaultPort) is used unless you add :port.")
+            }
+            .alert("Internet Address", isPresented: remoteEditBinding, presenting: editingRemote) { host in
+                TextField("my-mac.tailnet.ts.net", text: $remoteAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                Button("Save") {
+                    warnIfPublic(remoteAddress)
+                    browser.setRemoteAddress(remoteAddress, for: host)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { host in
+                Text("The address of \(host.name) on Tailscale or your VPN, used when it isn't on the same network as this iPhone. Leave empty to remove.")
+            }
+            .alert("Public Internet Address", isPresented: $showPublicWarning) {
+                Button("OK", role: .cancel) {}
+                Button("How to Connect Safely") { showAwayHelp = true }
+            } message: {
+                Text("This address can be reached by anyone on the internet. Opening Screen Sharing to the internet through your router is unsafe. Use Tailscale or another VPN instead.")
             }
             .onAppear { browser.start() }
         }
@@ -95,6 +150,11 @@ struct HostListView: View {
                 Image(systemName: "desktopcomputer").font(.title2).frame(width: 36)
                 VStack(alignment: .leading) {
                     Text(host.name).foregroundStyle(.primary)
+                    if host.isRemote, let address = host.remoteAddress {
+                        Label(address, systemImage: "globe").font(.caption).foregroundStyle(.secondary)
+                    } else if host.remoteAddress != nil {
+                        Label("Internet address set", systemImage: "globe").font(.caption).foregroundStyle(.secondary)
+                    }
                     if CredentialStore.load(for: host.id) != nil {
                         Label("Login saved", systemImage: "key.fill").font(.caption).foregroundStyle(.secondary)
                     }
@@ -105,6 +165,30 @@ struct HostListView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private func remoteMenu(_ host: HostEntry) -> some View {
+        Button {
+            remoteAddress = host.remoteAddress ?? ""
+            editingRemote = host
+        } label: {
+            Label(host.remoteAddress == nil ? "Set Internet Address…" : "Edit Internet Address…", systemImage: "globe")
+        }
+        if host.remoteAddress != nil {
+            Button(role: .destructive) { browser.setRemoteAddress("", for: host) } label: {
+                Label("Remove Internet Address", systemImage: "trash")
+            }
+        }
+    }
+
+    /// Warns once the alert that took the address has gone (two alerts can't show at once).
+    private func warnIfPublic(_ address: String) {
+        guard HostBrowser.isPublicIP(address) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showPublicWarning = true }
+    }
+
+    private var remoteEditBinding: Binding<Bool> {
+        Binding(get: { editingRemote != nil }, set: { if !$0 { editingRemote = nil } })
     }
 
     private var sheetBinding: Binding<Bool> {
@@ -239,6 +323,7 @@ struct ControllaView: View {
                     if let n = connection.notice { Text(n) }
                     if showStats {
                         Text(verbatim: "Mac display \(Int(connection.videoSize.width))×\(Int(connection.videoSize.height))")
+                        Text(connection.isRemoteSession ? "Over the internet" : "On this network")
                     }
                 }
                 .font(.caption.monospaced())
@@ -357,6 +442,46 @@ struct SettingsView: View {
     }
 }
 
+// MARK: - Away from home
+
+/// How to reach the Mac over the internet: both devices on Tailscale (or another VPN).
+struct AwayHelpView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Controlla reaches your Mac over the internet through a private network such as Tailscale. Nothing else has to be installed on the Mac, and Screen Sharing is never opened to the internet.")
+                }
+                Section("Set Up") {
+                    step(1, "Install Tailscale on the Mac and on this iPhone, and sign in to the same account on both.")
+                    step(2, "On the Mac, turn on Prevent automatic sleeping in System Settings › Energy. A sleeping Mac can't be woken over the internet.")
+                    step(3, "While at home, touch and hold your Mac in the list and choose Set Internet Address. Enter its Tailscale name (like my-mac.tailnet-1234.ts.net) or its 100.x.x.x address.")
+                    step(4, "Away from home, turn Tailscale on and tap your Mac under Away from Home. At home it connects over Wi-Fi as usual, with the same saved login.")
+                }
+                Section {
+                    Text("Don't forward port 5900 on your router: that would let anyone on the internet try to log in to your Mac.")
+                } header: {
+                    Text("Keep It Safe")
+                }
+            }
+            .navigationTitle("Away from Home")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("\(n)").font(.headline).foregroundStyle(.tint)
+            Text(text)
+        }
+    }
+}
+
 /// Lets SwiftUI buttons call into the UIKit view.
 final class RemoteCommands {
     var toggleKeyboard: (() -> Void)?
@@ -382,4 +507,21 @@ struct RemoteDisplayRepresentable: UIViewRepresentable {
         if view.mode != mode { view.mode = mode }
         view.videoSize = connection.videoSize
     }
+}
+
+// MARK: - Previews
+
+#Preview("Mac list") {
+    HostListView()
+        .environmentObject(HostBrowser())
+        .environmentObject(ConnectionManager())
+}
+
+#Preview("Away from home") {
+    AwayHelpView()
+}
+
+#Preview("Settings") {
+    SettingsView()
+        .environmentObject(ConnectionManager())
 }
