@@ -92,9 +92,11 @@ private let supplyUnit: AudioConverterComplexInputDataProc = { _, packets, data,
 }
 
 /// Plays the Mac's sound as it arrives, behind a small cushion against Wi-Fi jitter: playback
-/// starts once 60 ms is queued, the cushion grows by 40 ms (to at most 240 ms) after each
-/// underrun, and anything that would queue more than 200 ms is dropped so the sound never
-/// drifts behind the picture.
+/// starts once 60 ms is queued, the cushion grows by 40 ms (to at most 160 ms) after each
+/// underrun and shrinks back by 40 ms after every 20 s without one, and anything that would queue
+/// more than 60 ms beyond the cushion is dropped so the sound never drifts behind the picture.
+/// The backlog limit always sits above the cushion, so a stalled player can always refill and
+/// start again.
 final class AudioPlayer {
     private let decoder: ELDDecoder
     private let engine = AVAudioEngine()
@@ -103,12 +105,15 @@ final class AudioPlayer {
     private let lock = NSLock()
     private var queued: AVAudioFrameCount = 0
     private var playing = false
-    private var cushion: AVAudioFrameCount = 2880
+    private var cushion: AVAudioFrameCount = cushionMin
+    private var cleanFrames = 0
     private var stopped = false
 
+    private static let cushionMin: AVAudioFrameCount = 2880
     private static let cushionStep: AVAudioFrameCount = 1920
-    private static let cushionMax: AVAudioFrameCount = 11520
-    private static let backlogMax: AVAudioFrameCount = 9600
+    private static let cushionMax: AVAudioFrameCount = 7680
+    private static let headroom: AVAudioFrameCount = 2880
+    private static let relaxAfter = 48000 * 20
 
     init?() {
         guard let decoder = ELDDecoder() else { return nil }
@@ -142,17 +147,35 @@ final class AudioPlayer {
     private func play(_ unit: Data) {
         // Decoded even when dropped: each unit overlaps the next, so the decoder must see all.
         guard let buffer = decoder.decode(unit) else { return }
+        if !engine.isRunning {
+            // iOS stops the engine on a route change or an interruption; whatever was scheduled
+            // is gone, so start over from an empty queue.
+            node.stop()
+            lock.lock()
+            queued = 0
+            playing = false
+            lock.unlock()
+            guard (try? engine.start()) != nil else { return }
+        }
         lock.lock()
         if stopped { lock.unlock(); return }
         if playing, queued == 0 {
             // Ran dry: hold off until a bigger cushion has built up again.
             playing = false
             cushion = min(cushion + Self.cushionStep, Self.cushionMax)
+            cleanFrames = 0
             lock.unlock()
             node.pause()
             lock.lock()
+        } else if playing {
+            cleanFrames += Int(buffer.frameLength)
+            if cleanFrames >= Self.relaxAfter {
+                // A long stretch without running dry: give back some of the added delay.
+                cleanFrames = 0
+                cushion = max(cushion - Self.cushionStep, Self.cushionMin)
+            }
         }
-        if queued + buffer.frameLength > Self.backlogMax {
+        if queued + buffer.frameLength > cushion + Self.headroom {
             lock.unlock()
             return
         }
