@@ -6,6 +6,8 @@ import UIKit
 enum InputMode: String, CaseIterable, Identifiable {
     case direct = "Direct Touch"
     case trackpad = "Trackpad"
+    /// Touches stay on the phone (view only); pinch-zoom still works. Offered in Extend only.
+    case off = "Off"
     var id: String { rawValue }
 }
 
@@ -137,6 +139,7 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
     }
 
     private func pointer(_ kind: PointerKind, _ p: CGPoint, _ button: PointerButton = .left) {
+        guard mode != .off else { return }
         send?(.pointer(kind: kind, x: Float(p.x), y: Float(p.y), button: button))
     }
 
@@ -150,7 +153,7 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
 
     private func configureForMode() {
         switch mode {
-        case .direct:
+        case .direct, .off:
             cursorView.isHidden = true
         case .trackpad:
             cursorView.isHidden = false
@@ -197,15 +200,20 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
             click(at: normalized(g))
         case .trackpad:
             click(at: cursor)
+        case .off:
+            break
         }
     }
 
     @objc private func handleTwoFingerTap(_ g: UITapGestureRecognizer) {
+        guard mode != .off else { return }
         click(at: mode == .direct ? normalized(g) : cursor, button: .right)
     }
 
     @objc private func handleLongPress(_ g: UILongPressGestureRecognizer) {
         switch mode {
+        case .off:
+            break
         case .direct:
             // Long press = right click.
             if g.state == .began {
@@ -233,6 +241,8 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
 
     @objc private func handlePan(_ g: UIPanGestureRecognizer) {
         switch mode {
+        case .off:
+            break
         case .direct:
             // One-finger drag = mouse drag.
             switch g.state {
@@ -308,7 +318,7 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
         let r = videoRect
         // Phone points → Mac points, so content follows the finger.
         let k = r.width > 0 && videoSize.width > 0 ? videoSize.width / r.width / max(contentView.transform.a, 1) : 1
-        send?(.scroll(dx: Float(d.x * k), dy: Float(d.y * k)))
+        if mode != .off { send?(.scroll(dx: Float(d.x * k), dy: Float(d.y * k))) }
     }
 
     @objc private func handlePinch(_ g: UIPinchGestureRecognizer) {

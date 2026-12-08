@@ -402,6 +402,53 @@ final class ConnectionManager: ObservableObject {
 
     // MARK: Input
 
+    /// A key combination for the Shortcuts menu: HID usages for the modifiers and the key.
+    struct Shortcut: Identifiable {
+        let name: String
+        let symbol: String
+        let modifiers: [UInt16]
+        let key: UInt16
+        var id: String { name }
+    }
+
+    static let cmd: UInt16 = 0xE3, shift: UInt16 = 0xE1, opt: UInt16 = 0xE2, ctrl: UInt16 = 0xE0
+
+    static let shortcutGroups: [(title: String, items: [Shortcut])] = [
+        ("Editing", [
+            Shortcut(name: "Copy", symbol: "doc.on.doc", modifiers: [cmd], key: 0x06),
+            Shortcut(name: "Cut", symbol: "scissors", modifiers: [cmd], key: 0x1B),
+            Shortcut(name: "Paste", symbol: "doc.on.clipboard", modifiers: [cmd], key: 0x19),
+            Shortcut(name: "Undo", symbol: "arrow.uturn.backward", modifiers: [cmd], key: 0x1D),
+            Shortcut(name: "Redo", symbol: "arrow.uturn.forward", modifiers: [cmd, shift], key: 0x1D),
+            Shortcut(name: "Select All", symbol: "checkmark.rectangle", modifiers: [cmd], key: 0x04),
+            Shortcut(name: "Find", symbol: "magnifyingglass", modifiers: [cmd], key: 0x09),
+            Shortcut(name: "Save", symbol: "square.and.arrow.down", modifiers: [cmd], key: 0x16),
+        ]),
+        ("Apps & Windows", [
+            Shortcut(name: "Spotlight", symbol: "magnifyingglass.circle", modifiers: [cmd], key: 0x2C),
+            Shortcut(name: "Switch App", symbol: "square.stack", modifiers: [cmd], key: 0x2B),
+            Shortcut(name: "Mission Control", symbol: "rectangle.3.group", modifiers: [ctrl], key: 0x52),
+            Shortcut(name: "App Windows", symbol: "macwindow.on.rectangle", modifiers: [ctrl], key: 0x51),
+            Shortcut(name: "New Tab", symbol: "plus.square.on.square", modifiers: [cmd], key: 0x17),
+            Shortcut(name: "Close Window", symbol: "xmark.square", modifiers: [cmd], key: 0x1A),
+            Shortcut(name: "Quit App", symbol: "power", modifiers: [cmd], key: 0x14),
+        ]),
+        ("System", [
+            Shortcut(name: "Screenshot Area", symbol: "camera.viewfinder", modifiers: [cmd, shift], key: 0x21),
+            Shortcut(name: "Screenshot Tools", symbol: "camera", modifiers: [cmd, shift], key: 0x22),
+            Shortcut(name: "Force Quit…", symbol: "exclamationmark.octagon", modifiers: [cmd, opt], key: 0x29),
+            Shortcut(name: "Lock Screen", symbol: "lock", modifiers: [ctrl, cmd], key: 0x14),
+        ]),
+    ]
+
+    /// Presses a key combination on the Mac: modifiers down, key down and up, modifiers up.
+    func sendShortcut(_ s: Shortcut) {
+        for m in s.modifiers { send(.key(hidUsage: m, down: true)) }
+        send(.key(hidUsage: s.key, down: true))
+        send(.key(hidUsage: s.key, down: false))
+        for m in s.modifiers.reversed() { send(.key(hidUsage: m, down: false)) }
+    }
+
     func send(_ message: Message) {
         if let helper {
             // The helper takes the view's normalized messages as they are.

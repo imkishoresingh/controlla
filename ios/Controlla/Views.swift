@@ -312,11 +312,8 @@ struct ControllaView: View {
     @State private var mode: InputMode = InputMode(rawValue: UserDefaults.standard.string(forKey: "inputMode") ?? "") ?? .direct
     @AppStorage("showStats") private var showStats = false
     @State private var showSettings = false
-    // The options button stays where it was last dragged.
-    @AppStorage("handleOffsetX") private var handleX: Double = 0
-    @AppStorage("handleOffsetY") private var handleY: Double = 0
-    @State private var dragStart: CGSize?
-    private var handleOffset: CGSize { CGSize(width: handleX, height: handleY) }
+    // The options button sits in a fixed corner, chosen under More › Menu Position.
+    @AppStorage("menuPosition") private var menuPosition: MenuPosition = .bottomRight
     @State private var commands = RemoteCommands()
 
     var body: some View {
@@ -342,61 +339,103 @@ struct ControllaView: View {
                 .padding(8)
                 .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
                 .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.top, 50).padding(.leading, 12)
+                // Keep the stats out of the menu button's way when it sits top left.
+                .frame(maxWidth: .infinity, maxHeight: .infinity,
+                       alignment: menuPosition == .topLeft ? .topTrailing : .topLeading)
+                .padding(.top, 50).padding(.horizontal, 12)
                 .allowsHitTesting(false)
             }
 
             controlMenu
-                .offset(handleOffset)
                 .padding(20)
-                .gesture(DragGesture()
-                    .onChanged { v in
-                        let start = dragStart ?? handleOffset
-                        dragStart = start
-                        handleX = start.width + v.translation.width
-                        handleY = start.height + v.translation.height
-                    }
-                    .onEnded { _ in dragStart = nil })
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: menuPosition.alignment)
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $showSettings) { SettingsView() }
         .onChange(of: mode) { _, m in UserDefaults.standard.set(m.rawValue, forKey: "inputMode") }
+        // Off is only offered while extended: back in Mirror, touches control the Mac again.
+        .onChange(of: connection.activeMode, initial: true) { _, m in
+            if m != .extend, mode == .off { mode = .direct }
+        }
     }
+
+    private var isExtended: Bool { connection.activeMode == .extend }
 
     private var controlMenu: some View {
         Menu {
-            Picker("Display", selection: $connection.displayMode) {
-                Label("Mirror", systemImage: "display").tag(ConnectionManager.DisplayMode.mirror)
-                Label("Extend", systemImage: "rectangle.split.2x1").tag(ConnectionManager.DisplayMode.extend)
-            }
-            if connection.displayMode == .extend {
-                Picker("Side", selection: $connection.extendSide) {
-                    Label("Left of Mac", systemImage: "arrow.left").tag(Arrangement.left)
-                    Label("Right of Mac", systemImage: "arrow.right").tag(Arrangement.right)
-                    Label("Above Mac", systemImage: "arrow.up").tag(Arrangement.above)
-                }
-                .pickerStyle(.menu)
-            }
-            Divider()
-            Picker("Input", selection: $mode) {
-                Label("Direct Touch", systemImage: "hand.point.up.left").tag(InputMode.direct)
-                Label("Trackpad", systemImage: "rectangle.and.hand.point.up.left").tag(InputMode.trackpad)
-            }
             Button { commands.toggleKeyboard?() } label: { Label("Keyboard", systemImage: "keyboard") }
             Button { commands.resetZoom?() } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
-            Picker("Text Size", selection: $connection.textScale) {
-                ForEach(ConnectionManager.textScales, id: \.value) { option in
-                    Text(option.label).tag(option.value)
+            Divider()
+            Menu {
+                ForEach(ConnectionManager.shortcutGroups, id: \.title) { group in
+                    Section(group.title) {
+                        ForEach(group.items) { item in
+                            Button { connection.sendShortcut(item) } label: { Label(item.name, systemImage: item.symbol) }
+                        }
+                    }
                 }
+            } label: {
+                Label("Shortcuts", systemImage: "command")
             }
-            Toggle(isOn: $showStats) { Label("Show Stats", systemImage: "speedometer") }
-            Button { showSettings = true } label: { Label("Settings…", systemImage: "gearshape") }
+            Menu {
+                Picker("Display", selection: $connection.displayMode) {
+                    Label("Mirror", systemImage: "display").tag(ConnectionManager.DisplayMode.mirror)
+                    Label("Extend", systemImage: "rectangle.split.2x1").tag(ConnectionManager.DisplayMode.extend)
+                }
+                .pickerStyle(.inline)
+                if isExtended {
+                    Picker(selection: $connection.extendSide) {
+                        Label("Left of Mac", systemImage: "arrow.left").tag(Arrangement.left)
+                        Label("Right of Mac", systemImage: "arrow.right").tag(Arrangement.right)
+                        Label("Above Mac", systemImage: "arrow.up").tag(Arrangement.above)
+                    } label: {
+                        Label("Side", systemImage: "rectangle.on.rectangle")
+                    }
+                    .pickerStyle(.menu)
+                }
+                Picker(selection: $connection.textScale) {
+                    ForEach(ConnectionManager.textScales, id: \.value) { option in
+                        Text(option.label).tag(option.value)
+                    }
+                } label: {
+                    Label("Text Size", systemImage: "textformat.size")
+                }
+                .pickerStyle(.menu)
+            } label: {
+                Label("Display", systemImage: isExtended ? "rectangle.split.2x1" : "display")
+            }
+            Menu {
+                Picker("Input", selection: $mode) {
+                    Label("Direct Touch", systemImage: "hand.point.up.left").tag(InputMode.direct)
+                    Label("Trackpad", systemImage: "rectangle.and.hand.point.up.left").tag(InputMode.trackpad)
+                    if isExtended {
+                        Label("Off", systemImage: "hand.raised.slash").tag(InputMode.off)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label("Input", systemImage: "hand.point.up.left")
+            }
+            Menu {
+                Toggle(isOn: $showStats) { Label("Show Stats", systemImage: "speedometer") }
+                Picker(selection: $menuPosition) {
+                    ForEach(MenuPosition.allCases) { p in
+                        Label(p.title, systemImage: p.symbol).tag(p)
+                    }
+                } label: {
+                    Label("Menu Position", systemImage: "rectangle.portrait.and.arrow.forward")
+                }
+                .pickerStyle(.menu)
+                Button { showSettings = true } label: { Label("Settings…", systemImage: "gearshape") }
+            } label: {
+                Label("More", systemImage: "ellipsis.circle")
+            }
             Divider()
             Button(role: .destructive) { connection.disconnect() } label: { Label("Disconnect", systemImage: "xmark.circle") }
         } label: {
-            Image(systemName: mode == .direct ? "hand.point.up.left.fill" : "rectangle.and.hand.point.up.left.fill")
+            Image(systemName: mode == .direct ? "hand.point.up.left.fill"
+                  : mode == .trackpad ? "rectangle.and.hand.point.up.left.fill" : "hand.raised.slash.fill")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
@@ -508,6 +547,39 @@ struct AwayHelpView: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("\(n)").font(.headline).foregroundStyle(.tint)
             Text(text)
+        }
+    }
+}
+
+/// Which corner of the screen the options button sits in.
+enum MenuPosition: String, CaseIterable, Identifiable {
+    case topLeft, topRight, bottomLeft, bottomRight
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .topLeft: "Top Left"
+        case .topRight: "Top Right"
+        case .bottomLeft: "Bottom Left"
+        case .bottomRight: "Bottom Right"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .topLeft: "arrow.up.left"
+        case .topRight: "arrow.up.right"
+        case .bottomLeft: "arrow.down.left"
+        case .bottomRight: "arrow.down.right"
+        }
+    }
+
+    var alignment: Alignment {
+        switch self {
+        case .topLeft: .topLeading
+        case .topRight: .topTrailing
+        case .bottomLeft: .bottomLeading
+        case .bottomRight: .bottomTrailing
         }
     }
 }
