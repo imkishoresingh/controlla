@@ -98,6 +98,10 @@ final class ConnectionManager: ObservableObject {
     /// going to the background can be picked up again without asking.
     private var sessionCredentials: (user: String, pass: String)?
     private var resumeCredentials: (user: String, pass: String)?
+    /// Where the current attempt is connecting: the host's own endpoint, or its internet address
+    /// after the local network didn't answer.
+    private var endpoint: NWEndpoint?
+    private var triedRemote = false
 
     // Input state (main thread).
     private var buttons: UInt8 = 0
@@ -193,13 +197,16 @@ final class ConnectionManager: ObservableObject {
         host.flatMap { CredentialStore.load(for: $0.id)?.username }
     }
 
-    private func start(username: String, password: String, mode: DisplayMode? = nil) {
+    private func start(username: String, password: String, mode: DisplayMode? = nil,
+                       via endpoint: NWEndpoint? = nil) {
         guard let host else { return }
         client?.disconnect()
         client = nil
         helper?.disconnect()
         helper = nil
         userClosed = false
+        self.endpoint = endpoint ?? host.endpoint
+        triedRemote = endpoint != nil || host.isRemote
         sessionCredentials = (username, password)
         phase = .authenticating
         buttons = 0
@@ -208,12 +215,12 @@ final class ConnectionManager: ObservableObject {
 
         let mode = mode ?? displayMode
         activeMode = mode
-        if mode == .extend, let endpoint = HelperClient.endpoint(for: host) {
-            startHelper(endpoint: endpoint, host: host, username: username, password: password)
+        if mode == .extend, let helperEndpoint = HelperClient.endpoint(for: self.endpoint ?? host.endpoint) {
+            startHelper(endpoint: helperEndpoint, host: host, username: username, password: password)
             return
         }
 
-        let client = RFBClient(endpoint: host.endpoint)
+        let client = RFBClient(endpoint: self.endpoint ?? host.endpoint)
         client.onConnected = { [weak self, weak client] info in
             guard let self, let client, self.client === client else { return }
             self.sessionStarted(info)
@@ -301,10 +308,13 @@ final class ConnectionManager: ObservableObject {
         hasPicture = false
         guard !userClosed else { return }
         switch error as? HelperClient.HelperError {
+        case .unreachable? where phase == .authenticating && !triedRemote && host?.remoteEndpoint != nil:
+            // Not on the local network (probably away from home): try the Mac's internet address.
+            start(username: username, password: password, mode: .extend, via: host?.remoteEndpoint)
         case .unreachable? where phase == .authenticating:
             // No helper on this Mac: mirror instead, and keep Extend as the saved choice.
             fallbackNotice = "Controlla Helper isn't running on this Mac, so you're mirroring."
-            start(username: username, password: password, mode: .mirror)
+            start(username: username, password: password, mode: .mirror, via: triedRemote ? endpoint : nil)
         case let .authFailed(reason)?:
             if usedSavedCredentials, let host { CredentialStore.delete(for: host.id) }
             usedSavedCredentials = false
@@ -327,20 +337,37 @@ final class ConnectionManager: ObservableObject {
     }
 
     private func sessionEnded(_ error: Error?) {
+        let wasConnecting = phase == .authenticating
+        let creds = sessionCredentials
         client = nil
         sessionCredentials = nil
         sound.player = nil
         renderer.reset()
         hasPicture = false
         guard !userClosed else { return }
+        // The Mac didn't answer on the local network (the iPhone is probably away from home):
+        // try its internet address before giving up.
+        if wasConnecting, error is NWError, !triedRemote, let creds, let remote = host?.remoteEndpoint {
+            start(username: creds.user, password: creds.pass, via: remote)
+            return
+        }
         if case RFBClient.RFBError.authFailed(let reason)? = error {
             if usedSavedCredentials, let host { CredentialStore.delete(for: host.id) }
             usedSavedCredentials = false
             pendingRemember = nil
             phase = .login(error: reason)
+        } else if wasConnecting, error is NWError, triedRemote {
+            phase = .failed("Couldn't reach \(hostName) over the internet. Check that Tailscale (or your VPN) is on, on both the iPhone and the Mac, and that the Mac is awake.")
         } else {
             phase = .failed(error?.localizedDescription ?? "The connection was closed.")
         }
+    }
+
+    /// Whether the current session goes over the internet rather than the local network.
+    var isRemoteSession: Bool {
+        guard let endpoint else { return false }
+        if case .service = endpoint { return false }
+        return host?.remoteAddress != nil
     }
 
     // MARK: Display size

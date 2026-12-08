@@ -46,10 +46,10 @@ final class HelperClient {
     private let lock = NSLock()
     private var size = CGSize.zero
 
-    /// The helper for the Mac behind `entry`: the same Bonjour name under `_controlla._tcp`, or the
-    /// same address on the helper's port.
-    static func endpoint(for entry: HostEntry) -> NWEndpoint? {
-        switch entry.endpoint {
+    /// The helper for the Mac behind a Screen Sharing endpoint: the same Bonjour name under
+    /// `_controlla._tcp`, or the same address on the helper's port.
+    static func endpoint(for screenSharing: NWEndpoint) -> NWEndpoint? {
+        switch screenSharing {
         case let .service(name, _, domain, _):
             return .service(name: name, type: Controlla.serviceType, domain: domain, interface: nil)
         case let .hostPort(host, _):
