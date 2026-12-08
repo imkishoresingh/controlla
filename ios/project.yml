@@ -42,4 +42,5 @@ targets:
       properties:
         NSBonjourServices:
           - _rfb._tcp
+          - _controlla._tcp
         UIRequiresFullScreen: true

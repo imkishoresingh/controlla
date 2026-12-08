@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		098150127E260D420FF6C04A /* ControllaHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3794EB2EE66A1092A1D98D16 /* ControllaHostApp.swift */; };
+		14CAF72EBD6D1BC188D1B899 /* InputInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E2D07397EE29C8D720D887 /* InputInjector.swift */; };
 		1B429F29A5ABBA61D3BC4D58 /* Authenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57EC42E1530F2D412F67F3CD /* Authenticator.swift */; };
 		2022BF2452683F66529A5CF7 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 072AD27CA3209E3B97EC86B6 /* ServiceManagement.framework */; };
 		2C28A24026AE3740F9E3EB4F /* HostServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C1BD1E701E642C8FBEFBB9 /* HostServer.swift */; };
@@ -15,6 +16,7 @@
 		A053841D879483E7B5C968A2 /* HostController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F272EE778E57FBF80C5EA8FE /* HostController.swift */; };
 		B7E8E05DEB402EA5CA6FA061 /* TLSIdentityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45D840BBFA7F90A7ABF6D82 /* TLSIdentityStore.swift */; };
 		C447BAD58A1D83E863D95F0D /* VirtualDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE933EC2F96CEC34C350DC83 /* VirtualDisplay.swift */; };
+		E1BEBEDEF8AF1AFAA3FBADB0 /* ScreenStreamer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADD78AA959DC87EE2EFE2CE /* ScreenStreamer.swift */; };
 		E4A864A8103FF458017496A7 /* ControllaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70516659F4137B665E9D0CF /* ControllaKit */; };
 /* End PBXBuildFile section */
 
@@ -30,8 +32,10 @@
 		AE933EC2F96CEC34C350DC83 /* VirtualDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualDisplay.swift; sourceTree = "<group>"; };
 		DB32BA10170800AA2FA54244 /* CGVirtualDisplay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CGVirtualDisplay.h; sourceTree = "<group>"; };
 		E45D840BBFA7F90A7ABF6D82 /* TLSIdentityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSIdentityStore.swift; sourceTree = "<group>"; };
+		EADD78AA959DC87EE2EFE2CE /* ScreenStreamer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenStreamer.swift; sourceTree = "<group>"; };
 		EC28EA7D0B0CF0AB80A8FC73 /* ControllaKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ControllaKit; path = ../shared/ControllaKit; sourceTree = SOURCE_ROOT; };
 		F272EE778E57FBF80C5EA8FE /* HostController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostController.swift; sourceTree = "<group>"; };
+		F3E2D07397EE29C8D720D887 /* InputInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputInjector.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,6 +97,8 @@
 				F272EE778E57FBF80C5EA8FE /* HostController.swift */,
 				27C1BD1E701E642C8FBEFBB9 /* HostServer.swift */,
 				54A8F6F62B96320765B5E4FF /* Info.plist */,
+				F3E2D07397EE29C8D720D887 /* InputInjector.swift */,
+				EADD78AA959DC87EE2EFE2CE /* ScreenStreamer.swift */,
 				E45D840BBFA7F90A7ABF6D82 /* TLSIdentityStore.swift */,
 				AE933EC2F96CEC34C350DC83 /* VirtualDisplay.swift */,
 			);
@@ -167,6 +173,8 @@
 				098150127E260D420FF6C04A /* ControllaHostApp.swift in Sources */,
 				A053841D879483E7B5C968A2 /* HostController.swift in Sources */,
 				2C28A24026AE3740F9E3EB4F /* HostServer.swift in Sources */,
+				14CAF72EBD6D1BC188D1B899 /* InputInjector.swift in Sources */,
+				E1BEBEDEF8AF1AFAA3FBADB0 /* ScreenStreamer.swift in Sources */,
 				B7E8E05DEB402EA5CA6FA061 /* TLSIdentityStore.swift in Sources */,
 				C447BAD58A1D83E863D95F0D /* VirtualDisplay.swift in Sources */,
 			);

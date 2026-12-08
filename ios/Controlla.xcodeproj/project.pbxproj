@@ -18,6 +18,7 @@
 		C099BE8BA6FD53AF43D34733 /* ConnectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27300CAAD7E3806F1AB6C8AD /* ConnectionManager.swift */; };
 		CABD1895C9E84C1CCC0AFC3D /* RFBClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A938E6E977F4D7DB39605D9 /* RFBClient.swift */; };
 		CCC68302ABEE993F24821C47 /* HostBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECEAFEE0A0C938717A5C0D2D /* HostBrowser.swift */; };
+		E3E77D90B1B1271FD3DF1086 /* HelperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54529DBA90449AE5DE8A6F6F /* HelperClient.swift */; };
 		E5D31D1BACB31BBE9A27783B /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F81A50590FCF102F830308B /* Views.swift */; };
 		F08CA4D59F39172373B396D3 /* FrameRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 376A9E3378614C07BD2F7E64 /* FrameRenderer.swift */; };
 		F6FDE5EA56F0AF6801F0C3EA /* ControllaKit in Frameworks */ = {isa = PBXBuildFile; productRef = 9DD3BB980E1CBD160EA66D1C /* ControllaKit */; };
@@ -32,6 +33,7 @@
 		3ED4F75ECB43C7BEF68EA508 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		42CF6505A26F9441C2E9A9DD /* MediaSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSession.swift; sourceTree = "<group>"; };
 		4FF4E5447412C4821EF312BB /* SRTP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRTP.swift; sourceTree = "<group>"; };
+		54529DBA90449AE5DE8A6F6F /* HelperClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperClient.swift; sourceTree = "<group>"; };
 		6CDF97CC2D3FD98597D21613 /* BigUInt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigUInt.swift; sourceTree = "<group>"; };
 		7A938E6E977F4D7DB39605D9 /* RFBClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RFBClient.swift; sourceTree = "<group>"; };
 		7BD0C4AF89F57383DEC15268 /* Controlla.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Controlla.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -101,6 +103,7 @@
 				31B0F8D525139C62B77B5437 /* Assets.xcassets */,
 				27300CAAD7E3806F1AB6C8AD /* ConnectionManager.swift */,
 				376A9E3378614C07BD2F7E64 /* FrameRenderer.swift */,
+				54529DBA90449AE5DE8A6F6F /* HelperClient.swift */,
 				ECEAFEE0A0C938717A5C0D2D /* HostBrowser.swift */,
 				B306EF1B11AC0FF06DD8A77A /* Info.plist */,
 				F800FE0C1B15CFABDB0C4F9F /* RemoteDisplayView.swift */,
@@ -190,6 +193,7 @@
 				3BAC25EE4D873E43CB5D5F04 /* BigUInt.swift in Sources */,
 				C099BE8BA6FD53AF43D34733 /* ConnectionManager.swift in Sources */,
 				F08CA4D59F39172373B396D3 /* FrameRenderer.swift in Sources */,
+				E3E77D90B1B1271FD3DF1086 /* HelperClient.swift in Sources */,
 				CCC68302ABEE993F24821C47 /* HostBrowser.swift in Sources */,
 				6ABEBB70DD215DDAE025007D /* Keysyms.swift in Sources */,
 				76879154037A8947DEBFD1E5 /* MediaOffer.swift in Sources */,

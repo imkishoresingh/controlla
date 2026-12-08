@@ -29,12 +29,19 @@ public enum Orientation: UInt8 {
     case landscape = 1
 }
 
+/// Where the phone display goes relative to the Mac's main display.
+public enum Arrangement: UInt8, CaseIterable {
+    case right = 0
+    case left = 1
+    case above = 2
+}
+
 public enum Message: Equatable {
     case hello(version: UInt16, deviceName: String, supportsHEVC: Bool)
     case authRequest(username: String, password: String)
     case authResult(ok: Bool, reason: String)
     case notice(String)
-    case displayRequest(widthPx: UInt32, heightPx: UInt32, scale: UInt8, orientation: Orientation)
+    case displayRequest(widthPx: UInt32, heightPx: UInt32, scale: UInt8, orientation: Orientation, arrangement: Arrangement)
     case videoConfig(width: UInt32, height: UInt32, codec: VideoCodec, parameterSets: [Data])
     case videoFrame(ptsMicros: UInt64, keyframe: Bool, data: Data)
     case requestKeyframe
@@ -89,8 +96,8 @@ public enum Message: Equatable {
             w.bool(ok); w.string(reason)
         case let .notice(text):
             w.string(text)
-        case let .displayRequest(width, height, scale, orientation):
-            w.u32(width); w.u32(height); w.u8(scale); w.u8(orientation.rawValue)
+        case let .displayRequest(width, height, scale, orientation, arrangement):
+            w.u32(width); w.u32(height); w.u8(scale); w.u8(orientation.rawValue); w.u8(arrangement.rawValue)
         case let .videoConfig(width, height, codec, sets):
             w.u32(width); w.u32(height); w.u8(codec.rawValue)
             w.u8(UInt8(min(sets.count, 255)))
@@ -144,7 +151,9 @@ public enum Message: Equatable {
         case .displayRequest:
             let w = try r.u32(); let h = try r.u32(); let s = try r.u8()
             let o = Orientation(rawValue: try r.u8()) ?? .portrait
-            return .displayRequest(widthPx: w, heightPx: h, scale: s, orientation: o)
+            // Older clients stop after orientation.
+            let a = r.remaining > 0 ? Arrangement(rawValue: try r.u8()) ?? .right : .right
+            return .displayRequest(widthPx: w, heightPx: h, scale: s, orientation: o, arrangement: a)
         case .videoConfig:
             let w = try r.u32(); let h = try r.u32()
             let codec = VideoCodec(rawValue: try r.u8()) ?? .h264

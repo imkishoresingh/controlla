@@ -19,7 +19,10 @@ final class ConnectionManager: ObservableObject {
         ("Larger Text", 1.5), ("Default", 2.0), ("More Space", 2.5),
     ]
 
-    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var phase: Phase = .idle {
+        // A mode switch is over once the new session is up, has failed or has been closed.
+        didSet { if phase != .authenticating, isSwitching { isSwitching = false } }
+    }
     @Published private(set) var host: HostEntry?
     @Published private(set) var hostName: String = ""
     @Published private(set) var notice: String?
@@ -48,6 +51,34 @@ final class ConnectionManager: ObservableObject {
         }
     }
 
+    /// Mirror: the phone is the Mac's screen (macOS Screen Sharing). Extend: the phone is an extra
+    /// display beside the Mac's own screens (Controlla Helper).
+    enum DisplayMode: String, CaseIterable {
+        case mirror, extend
+    }
+
+    /// The last mode the user picked; every connection starts in it.
+    @Published var displayMode: DisplayMode = DisplayMode(rawValue: UserDefaults.standard.string(forKey: "displayMode") ?? "") ?? .mirror {
+        didSet {
+            guard displayMode != oldValue else { return }
+            UserDefaults.standard.set(displayMode.rawValue, forKey: "displayMode")
+            restartSession()
+        }
+    }
+
+    /// Which side of the Mac's main display the phone goes on in Extend mode.
+    @Published var extendSide: Arrangement = Arrangement(rawValue: UInt8(UserDefaults.standard.integer(forKey: "extendSide"))) ?? .right {
+        didSet {
+            UserDefaults.standard.set(Int(extendSide.rawValue), forKey: "extendSide")
+            applyDisplayMode()
+        }
+    }
+
+    /// The mode the current session is actually in (Extend falls back to Mirror without the helper).
+    @Published private(set) var activeMode: DisplayMode = .mirror
+    /// True while a live session reconnects into the other display mode.
+    @Published private(set) var isSwitching = false
+
     /// Whether this iPhone's screen can show HDR at all.
     var hdrSupported: Bool { UIScreen.main.potentialEDRHeadroom > 1 }
 
@@ -55,6 +86,9 @@ final class ConnectionManager: ObservableObject {
     private let sound = SoundRelay()
 
     private var client: RFBClient?
+    private var helper: HelperClient?
+    /// Shown once the fallback Mirror session is up.
+    private var fallbackNotice: String?
     private var userClosed = false
     private var usedSavedCredentials = false
     private var pendingRemember: (user: String, pass: String)?
@@ -97,15 +131,33 @@ final class ConnectionManager: ObservableObject {
     }
 
     func disconnect() {
+        closeSession()
+        sessionCredentials = nil
+        fallbackNotice = nil
+        videoSize = .zero
+        phase = .idle
+    }
+
+    private func closeSession() {
         userClosed = true
         client?.disconnect()
         client = nil
-        sessionCredentials = nil
+        helper?.disconnect()
+        helper = nil
         sound.player = nil
         renderer.reset()
         hasPicture = false
-        videoSize = .zero
-        phase = .idle
+    }
+
+    /// Switches a live session to the newly picked display mode, with the same account.
+    private func restartSession() {
+        guard phase == .connected || phase == .authenticating, let creds = sessionCredentials else { return }
+        closeSession()
+        isSwitching = true
+        notice = nil
+        fallbackNotice = nil
+        pendingRemember = nil
+        start(username: creds.user, password: creds.pass)
     }
 
     /// iOS suspends a backgrounded app with its connection still open, which would leave the
@@ -141,15 +193,25 @@ final class ConnectionManager: ObservableObject {
         host.flatMap { CredentialStore.load(for: $0.id)?.username }
     }
 
-    private func start(username: String, password: String) {
+    private func start(username: String, password: String, mode: DisplayMode? = nil) {
         guard let host else { return }
         client?.disconnect()
+        client = nil
+        helper?.disconnect()
+        helper = nil
         userClosed = false
         sessionCredentials = (username, password)
         phase = .authenticating
         buttons = 0
         shiftDown = []
         keysDown = [:]
+
+        let mode = mode ?? displayMode
+        activeMode = mode
+        if mode == .extend, let endpoint = HelperClient.endpoint(for: host) {
+            startHelper(endpoint: endpoint, host: host, username: username, password: password)
+            return
+        }
 
         let client = RFBClient(endpoint: host.endpoint)
         client.onConnected = { [weak self, weak client] info in
@@ -186,13 +248,78 @@ final class ConnectionManager: ObservableObject {
         } else if !info.highPerformance {
             notice = "This Mac can't create a virtual display, so you're seeing its own screen."
         }
+        if let fallbackNotice {
+            notice = fallbackNotice
+            self.fallbackNotice = nil
+        }
         phase = .connected
         renderer.start()
         updateSound()
     }
 
+    // MARK: Extend (Controlla Helper)
+
+    private func startHelper(endpoint: NWEndpoint, host: HostEntry, username: String, password: String) {
+        let helper = HelperClient(endpoint: endpoint, hostID: host.id)
+        helper.onConnected = { [weak self, weak helper] name in
+            guard let self, let helper, self.helper === helper else { return }
+            if let creds = self.pendingRemember {
+                CredentialStore.save(username: creds.user, password: creds.pass, for: host.id)
+            }
+            self.pendingRemember = nil
+            if !name.isEmpty { self.hostName = name }
+            self.phase = .connected
+            self.renderer.start()
+            self.updateSound()
+        }
+        helper.onFramebufferSize = { [weak self, weak helper] size in
+            guard let self, let helper, self.helper === helper else { return }
+            self.videoSize = size
+        }
+        helper.onNotice = { [weak self, weak helper] text in
+            guard let self, let helper, self.helper === helper else { return }
+            self.notice = text
+        }
+        helper.onClose = { [weak self, weak helper] error in
+            guard let self, let helper, self.helper === helper else { return }
+            self.helperEnded(error, username: username, password: password)
+        }
+        renderer.source = { [weak self, weak helper] in
+            guard let picture = helper?.takeFrameIfChanged() else { return nil }
+            if self?.hasPicture == false { self?.hasPicture = true }
+            return picture
+        }
+        self.helper = helper
+        applyDisplayMode()
+        helper.connect(username: username, password: password)
+    }
+
+    private func helperEnded(_ error: Error?, username: String, password: String) {
+        helper = nil
+        sound.player = nil
+        renderer.reset()
+        hasPicture = false
+        guard !userClosed else { return }
+        switch error as? HelperClient.HelperError {
+        case .unreachable? where phase == .authenticating:
+            // No helper on this Mac: mirror instead, and keep Extend as the saved choice.
+            fallbackNotice = "Controlla Helper isn't running on this Mac, so you're mirroring."
+            start(username: username, password: password, mode: .mirror)
+        case let .authFailed(reason)?:
+            if usedSavedCredentials, let host { CredentialStore.delete(for: host.id) }
+            usedSavedCredentials = false
+            pendingRemember = nil
+            sessionCredentials = nil
+            phase = .login(error: reason)
+        default:
+            sessionCredentials = nil
+            phase = .failed(error?.localizedDescription ?? "The connection was closed.")
+        }
+    }
+
     private func updateSound() {
-        if soundEnabled, phase == .connected {
+        // The Mac's sound only comes through Screen Sharing, so there is none in Extend mode.
+        if soundEnabled, phase == .connected, client != nil {
             if sound.player == nil { sound.player = AudioPlayer() }
         } else {
             sound.player = nil
@@ -225,7 +352,7 @@ final class ConnectionManager: ObservableObject {
     }
 
     private func applyDisplayMode() {
-        guard let client else { return }
+        guard client != nil || helper != nil else { return }
         // Before the remote view has laid out, assume it will fill the screen.
         let size = viewSize ?? UIScreen.main.bounds.size
         guard size.width > 0, size.height > 0 else { return }
@@ -234,13 +361,22 @@ final class ConnectionManager: ObservableObject {
         let fit = min(1, 3840 / w, 2160 / h)
         w = (w * fit).rounded(.down); h = (h * fit).rounded(.down)
         let pw = max(Int(w) & ~1, 320), ph = max(Int(h) & ~1, 240)
+        if let helper {
+            helper.setDisplay(widthPx: pw, heightPx: ph, arrangement: extendSide)
+            return
+        }
         let hdr = hdrEnabled && hdrSupported && !RFBClient.hevcUnavailable
-        client.setDisplayMode(.init(pixelWidth: pw, pixelHeight: ph, pointWidth: pw, pointHeight: ph, hdr: hdr))
+        client?.setDisplayMode(.init(pixelWidth: pw, pixelHeight: ph, pointWidth: pw, pointHeight: ph, hdr: hdr))
     }
 
     // MARK: Input
 
     func send(_ message: Message) {
+        if let helper {
+            // The helper takes the view's normalized messages as they are.
+            helper.send(message)
+            return
+        }
         guard let client else { return }
         switch message {
         case let .pointer(kind, x, y, button):

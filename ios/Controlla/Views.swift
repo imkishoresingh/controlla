@@ -1,3 +1,4 @@
+import ControllaKit
 import SwiftUI
 
 @main
@@ -110,16 +111,19 @@ struct HostListView: View {
     private var sheetBinding: Binding<Bool> {
         Binding(get: {
             switch connection.phase {
-            case .login, .authenticating, .failed: return true
+            case .authenticating: return !connection.isSwitching
+            case .login, .failed: return true
             default: return false
             }
         }, set: { shown in
-            if !shown, connection.phase != .connected { connection.disconnect() }
+            if !shown, connection.phase != .connected, !connection.isSwitching { connection.disconnect() }
         })
     }
 
+    /// Stays up while switching between Mirror and Extend, so the screen doesn't flicker away.
     private var remoteBinding: Binding<Bool> {
-        Binding(get: { connection.phase == .connected }, set: { if !$0 { connection.disconnect() } })
+        Binding(get: { connection.phase == .connected || connection.isSwitching },
+                set: { if !$0, !connection.isSwitching { connection.disconnect() } })
     }
 }
 
@@ -222,10 +226,13 @@ struct ConnectSheet: View {
 struct ControllaView: View {
     @EnvironmentObject var connection: ConnectionManager
     @State private var mode: InputMode = InputMode(rawValue: UserDefaults.standard.string(forKey: "inputMode") ?? "") ?? .direct
-    @State private var showStats = false
+    @AppStorage("showStats") private var showStats = false
     @State private var showSettings = false
-    @State private var handleOffset: CGSize = .zero
-    @State private var dragStart: CGSize = .zero
+    // The options button stays where it was last dragged.
+    @AppStorage("handleOffsetX") private var handleX: Double = 0
+    @AppStorage("handleOffsetY") private var handleY: Double = 0
+    @State private var dragStart: CGSize?
+    private var handleOffset: CGSize { CGSize(width: handleX, height: handleY) }
     @State private var commands = RemoteCommands()
 
     var body: some View {
@@ -235,10 +242,15 @@ struct ControllaView: View {
 
             if showStats || !connection.hasPicture || connection.notice != nil {
                 VStack(alignment: .leading, spacing: 4) {
-                    if !connection.hasPicture { Text("Waiting for the Mac's screen…") }
+                    if connection.isSwitching {
+                        Text(connection.displayMode == .extend ? "Switching to Extend…" : "Switching to Mirror…")
+                    } else if !connection.hasPicture {
+                        Text("Waiting for the Mac's screen…")
+                    }
                     if let n = connection.notice { Text(n) }
                     if showStats {
                         Text(verbatim: "Mac display \(Int(connection.videoSize.width))×\(Int(connection.videoSize.height))")
+                        Text(connection.activeMode == .extend ? "Extended display" : "Mirroring")
                     }
                 }
                 .font(.caption.monospaced())
@@ -254,8 +266,13 @@ struct ControllaView: View {
                 .offset(handleOffset)
                 .padding(20)
                 .gesture(DragGesture()
-                    .onChanged { v in handleOffset = CGSize(width: dragStart.width + v.translation.width, height: dragStart.height + v.translation.height) }
-                    .onEnded { _ in dragStart = handleOffset })
+                    .onChanged { v in
+                        let start = dragStart ?? handleOffset
+                        dragStart = start
+                        handleX = start.width + v.translation.width
+                        handleY = start.height + v.translation.height
+                    }
+                    .onEnded { _ in dragStart = nil })
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
@@ -265,6 +282,19 @@ struct ControllaView: View {
 
     private var controlMenu: some View {
         Menu {
+            Picker("Display", selection: $connection.displayMode) {
+                Label("Mirror", systemImage: "display").tag(ConnectionManager.DisplayMode.mirror)
+                Label("Extend", systemImage: "rectangle.split.2x1").tag(ConnectionManager.DisplayMode.extend)
+            }
+            if connection.displayMode == .extend {
+                Picker("Side", selection: $connection.extendSide) {
+                    Label("Left of Mac", systemImage: "arrow.left").tag(Arrangement.left)
+                    Label("Right of Mac", systemImage: "arrow.right").tag(Arrangement.right)
+                    Label("Above Mac", systemImage: "arrow.up").tag(Arrangement.above)
+                }
+                .pickerStyle(.menu)
+            }
+            Divider()
             Picker("Input", selection: $mode) {
                 Label("Direct Touch", systemImage: "hand.point.up.left").tag(InputMode.direct)
                 Label("Trackpad", systemImage: "rectangle.and.hand.point.up.left").tag(InputMode.trackpad)

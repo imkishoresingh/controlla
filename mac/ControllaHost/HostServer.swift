@@ -3,8 +3,9 @@ import Foundation
 import Network
 import ControllaKit
 
-/// TLS listener used by the iPhone only to size the phone display. Screen contents and
-/// input go through macOS's built-in Screen Sharing, not through this helper.
+/// TLS listener for Extend mode: the iPhone gets an extra display beside the Mac's own screens,
+/// which this helper creates, captures, encodes and streams, and the phone's input is posted
+/// onto it here. Mirror mode doesn't use the helper; it goes through macOS Screen Sharing.
 final class HostServer {
     let queue = DispatchQueue(label: "rs.helper", qos: .userInitiated)
     let displays: VirtualDisplayManager
@@ -26,6 +27,8 @@ final class HostServer {
         }
         params.allowLocalEndpointReuse = true
         let listener = try NWListener(using: params, on: NWEndpoint.Port(rawValue: Controlla.defaultPort)!)
+        // Advertised under the Mac's name, the same name Screen Sharing uses, so the phone can pair them up.
+        listener.service = NWListener.Service(type: Controlla.serviceType)
         listener.stateUpdateHandler = { state in NSLog("[Helper] listener: \(state)") }
         listener.newConnectionHandler = { [weak self] conn in self?.accept(conn) }
         listener.start(queue: queue)
@@ -85,6 +88,15 @@ final class ClientSession {
     private var authInFlight = false
     private var ended = false
     private var hasDisplay = false
+    private var warnedAboutAccessibility = false
+
+    private lazy var streamer = ScreenStreamer(
+        send: { [channel] in channel.send($0) },
+        // More than a couple of frames still queued means the link is slow: skip until it drains.
+        canSendFrame: { [channel] in channel.pendingSends <= 2 }
+    )
+    /// Used on the main queue only.
+    private let injector = InputInjector()
 
     init(channel: MessageChannel, remoteHost: String, server: HostServer) {
         self.channel = channel
@@ -109,6 +121,9 @@ final class ClientSession {
     private func cleanup() {
         guard !ended else { return }
         ended = true
+        streamer.stop()
+        let injector = injector
+        DispatchQueue.main.async { injector.setDisplay(nil) }
         server.sessionDidEnd(self)
     }
 
@@ -120,9 +135,16 @@ final class ClientSession {
             channel.send(.pong(ts))
         case .bye:
             end(reason: "Bye")
-        case let .displayRequest(w, h, scale, _):
+        case let .displayRequest(w, h, scale, _, arrangement):
             guard authenticated else { return }
-            configureDisplay(width: Int(w), height: Int(h), scale: Int(scale))
+            configureDisplay(width: Int(w), height: Int(h), scale: Int(scale), arrangement: arrangement)
+        case .requestKeyframe:
+            guard authenticated else { return }
+            streamer.requestKeyframe()
+        case .pointer, .scroll, .key, .text:
+            guard authenticated, hasDisplay else { return }
+            let injector = injector
+            DispatchQueue.main.async { injector.handle(message) }
         default:
             break
         }
@@ -152,18 +174,27 @@ final class ClientSession {
         }
     }
 
-    private func configureDisplay(width: Int, height: Int, scale: Int) {
+    private func configureDisplay(width: Int, height: Int, scale: Int, arrangement: Arrangement) {
         let displays = server.displays
         DispatchQueue.main.async {
-            guard displays.configure(widthPx: width, heightPx: height, scale: scale) != nil else {
+            guard !self.ended else { return }
+            guard let id = displays.configure(widthPx: width, heightPx: height, scale: scale, arrangement: arrangement),
+                  let g = displays.geometry else {
                 self.channel.send(.notice("The Mac could not create a phone-sized display."))
                 return
             }
+            self.injector.setDisplay(id)
+            let trusted = InputInjector.ensureTrusted()
             // Give the window server a moment to settle the new mode / arrangement.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 self.queue.async {
+                    guard !self.ended else { return }
                     self.hasDisplay = true
-                    self.sendLayout()
+                    self.streamer.start(displayID: id, width: g.pixelWidth, height: g.pixelHeight)
+                    if !trusted, !self.warnedAboutAccessibility {
+                        self.warnedAboutAccessibility = true
+                        self.channel.send(.notice("To control the Mac from the phone, allow Controlla Helper in System Settings › Privacy & Security › Accessibility."))
+                    }
                 }
             }
         }

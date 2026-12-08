@@ -21,6 +21,7 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_rfb._tcp</string>
+		<string>_controlla._tcp</string>
 	</array>
 	<key>UIRequiresFullScreen</key>
 	<true/>

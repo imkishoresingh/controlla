@@ -1,3 +1,4 @@
+import ControllaKit
 import CoreGraphics
 import Foundation
 
@@ -36,14 +37,26 @@ final class VirtualDisplayManager {
         }
     }
 
+    /// With an arrangement, the display is an extra screen placed beside the main display.
+    /// With nil, every physical display mirrors it (the phone becomes the Mac's main screen).
+    private(set) var arrangement: Arrangement?
+
     /// Creates the display, or resizes it in place. Returns the display ID.
     @discardableResult
-    func configure(widthPx: Int, heightPx: Int, scale: Int) -> CGDirectDisplayID? {
+    func configure(widthPx: Int, heightPx: Int, scale: Int, arrangement: Arrangement? = nil) -> CGDirectDisplayID? {
         let g = Self.geometry(widthPx: widthPx, heightPx: heightPx, scale: scale)
         let needed = max(g.pixelWidth, g.pixelHeight)
 
+        // Switching between mirroring and extending needs a fresh display.
+        if display != nil, (arrangement == nil) != (self.arrangement == nil) { destroy() }
+
         if let display, needed <= maxPixels {
-            if g == geometry { return display.displayID }
+            let sideChanged = arrangement != self.arrangement
+            self.arrangement = arrangement
+            if g == geometry {
+                if sideChanged { selectMode(g, on: display.displayID) }
+                return display.displayID
+            }
             if apply(g, to: display) {
                 geometry = g
                 selectMode(g, on: display.displayID)
@@ -80,9 +93,10 @@ final class VirtualDisplayManager {
         }
         display = newDisplay
         geometry = g
+        self.arrangement = arrangement
         selectMode(g, on: newDisplay.displayID)
-        takeOverPhysicalDisplays(virtualID: newDisplay.displayID)
-        NSLog("[VirtualDisplay] created id=\(newDisplay.displayID) mode=\(g.modeWidth)x\(g.modeHeight) hiDPI=\(g.hiDPI)")
+        if arrangement == nil { takeOverPhysicalDisplays(virtualID: newDisplay.displayID) }
+        NSLog("[VirtualDisplay] created id=\(newDisplay.displayID) mode=\(g.modeWidth)x\(g.modeHeight) hiDPI=\(g.hiDPI) arrangement=\(arrangement.map { "\($0)" } ?? "mirror")")
         return newDisplay.displayID
     }
 
@@ -91,7 +105,26 @@ final class VirtualDisplayManager {
         releasePhysicalDisplays()
         display = nil
         geometry = nil
+        arrangement = nil
         maxPixels = 0
+    }
+
+    // MARK: Extended display placement
+
+    /// Where the phone display goes: flush against the main display's chosen edge, top-aligned
+    /// (or centred, above). Sized from the wanted geometry, not the current mode, which may still
+    /// be the old one.
+    private func targetOrigin(for id: CGDirectDisplayID, _ g: Geometry) -> CGPoint? {
+        guard let arrangement else { return nil }
+        let mainID = CGMainDisplayID()
+        guard mainID != id else { return nil }
+        let main = CGDisplayBounds(mainID)
+        let w = CGFloat(g.modeWidth), h = CGFloat(g.modeHeight)
+        switch arrangement {
+        case .right: return CGPoint(x: main.maxX, y: main.minY)
+        case .left: return CGPoint(x: main.minX - w, y: main.minY)
+        case .above: return CGPoint(x: (main.minX + (main.width - w) / 2).rounded(), y: main.minY - h)
+        }
     }
 
     // MARK: Main-screen takeover
@@ -140,18 +173,32 @@ final class VirtualDisplayManager {
 
     /// macOS sometimes picks the low-resolution twin of a HiDPI mode; select the exact one we want.
     /// A new display may not list its modes immediately, so this retries a few times.
+    ///
+    /// When extending, the mode and the position go in one configuration: moving the display in a
+    /// separate step makes macOS fall back to a low-resolution 1× mode, which got text sizes
+    /// backwards. The result is checked again afterwards, and re-applied while it hasn't stuck.
     private func selectMode(_ g: Geometry, on id: CGDirectDisplayID, attempt: Int = 0) {
         guard geometry == g, displayID == id else { return } // superseded
-        if let current = CGDisplayCopyDisplayMode(id), current.width == g.modeWidth, current.pixelWidth == g.pixelWidth { return }
+        let current = CGDisplayCopyDisplayMode(id)
+        let modeOK = current.map { $0.width == g.modeWidth && $0.height == g.modeHeight && $0.pixelWidth == g.pixelWidth } ?? false
+        let origin = targetOrigin(for: id, g)
+        let placed = origin.map { CGDisplayBounds(id).origin == $0 } ?? true
+        // A position macOS nudged (to avoid an overlap) is accepted once the mode is right.
+        if modeOK && (placed || attempt > 0) { return }
 
         let options = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary
         let modes = (CGDisplayCopyAllDisplayModes(id, options) as? [CGDisplayMode]) ?? []
-        if let wanted = modes.first(where: { $0.width == g.modeWidth && $0.height == g.modeHeight && $0.pixelWidth == g.pixelWidth }) {
-            let err = CGDisplaySetDisplayMode(id, wanted, nil)
-            if err == .success { return }
-            NSLog("[VirtualDisplay] could not select mode: \(err)")
+        let wanted = modeOK ? nil : modes.first(where: { $0.width == g.modeWidth && $0.height == g.modeHeight && $0.pixelWidth == g.pixelWidth })
+        if wanted != nil || origin != nil {
+            var config: CGDisplayConfigRef?
+            if CGBeginDisplayConfiguration(&config) == .success, let config {
+                if let wanted { CGConfigureDisplayWithDisplayMode(config, id, wanted, nil) }
+                if let origin { CGConfigureDisplayOrigin(config, id, Int32(origin.x), Int32(origin.y)) }
+                let err = CGCompleteDisplayConfiguration(config, .forSession)
+                if err != .success { NSLog("[VirtualDisplay] could not apply mode/position: \(err)") }
+            }
         }
-        guard attempt < 5 else {
+        guard attempt < 8 else {
             let listed = modes.map { "\($0.width)x\($0.height)(\($0.pixelWidth)px)" }.joined(separator: ", ")
             NSLog("[VirtualDisplay] wanted \(g.modeWidth)x\(g.modeHeight)@\(g.pixelWidth)px; available: \(listed)")
             return

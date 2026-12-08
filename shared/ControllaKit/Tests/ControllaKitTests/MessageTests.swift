@@ -7,7 +7,7 @@ final class MessageTests: XCTestCase {
         .authRequest(username: "kish", password: "p@ss wörd"),
         .authResult(ok: false, reason: "Invalid username or password"),
         .notice("Screen Recording permission missing"),
-        .displayRequest(widthPx: 1206, heightPx: 2622, scale: 2, orientation: .portrait),
+        .displayRequest(widthPx: 1206, heightPx: 2622, scale: 2, orientation: .portrait, arrangement: .left),
         .videoConfig(width: 1206, height: 2622, codec: .h264, parameterSets: [Data([0x67, 1, 2]), Data([0x68, 3])]),
         .videoFrame(ptsMicros: 123_456_789, keyframe: true, data: Data(repeating: 0xAB, count: 5000)),
         .requestKeyframe,
@@ -51,6 +51,14 @@ final class MessageTests: XCTestCase {
     func testRejectsOversizedFrame() {
         var parser = FrameParser()
         XCTAssertThrowsError(try parser.append(Data([0xFF, 0xFF, 0xFF, 0x7F, 0x01])))
+    }
+
+    func testDisplayRequestWithoutArrangementDefaultsToRight() throws {
+        // v1 clients sent no arrangement byte.
+        var w = ByteWriter()
+        w.u32(1206); w.u32(2622); w.u8(2); w.u8(1)
+        let m = try Message.decode(type: 0x10, payload: w.data)
+        XCTAssertEqual(m, .displayRequest(widthPx: 1206, heightPx: 2622, scale: 2, orientation: .landscape, arrangement: .right))
     }
 
     func testTruncatedPayloadThrows() {
