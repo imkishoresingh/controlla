@@ -12,6 +12,8 @@ The iPhone app connects straight to macOS's **built-in Screen Sharing**
 - **HDR.** The Mac renders the display in HDR and sends 10-bit HEVC, shown in HDR on iPhones whose
   screen supports it. If the iPhone can't decode the Mac's HEVC, the app falls back to H.264 on its
   own.
+- **A pointer that keeps up.** The iPhone draws the Mac's pointer itself, so it moves with your finger
+  instead of a moment behind it.
 - **Sound.** The Mac's audio plays on the iPhone.
 - **The Mac's screen comes back.** Disconnecting, or leaving the app, ends the session cleanly, and
   the Mac's own screen turns back on. Reopening the app reconnects with the same login.
@@ -40,7 +42,10 @@ The gear on the Mac list, or *Settings…* in the in-session menu:
    picture size, HDR and SRTP keys). The video, and AAC-ELD sound (48 kHz stereo, 10 ms
    packets), then arrive over SRTP (AES-256 counter mode, HMAC-SHA1).
    - The app sends back the RTCP the Mac expects: receiver reports, rate reports every 50 ms,
-     and a keyframe request after any loss.
+     and a keyframe request after any loss. A missing packet gets 15 ms to turn up before it counts
+     as lost, because Wi-Fi often delivers packets out of order.
+   - The offer asks the Mac to leave its pointer out of the video. The Mac sends the pointer's shape
+     over the login connection, and the phone draws it where the finger last put it.
 6. **Display on the phone:** VideoToolbox decodes the video into an `AVSampleBufferDisplayLayer`
    (HDR capable). The sound is decoded with AudioToolbox and played through `AVAudioEngine`
    behind a 60–240 ms jitter cushion.
@@ -59,10 +64,14 @@ The code is this project's own.
 ## Layout
 - `ios/`: the iPhone app (XcodeGen `project.yml`).
   - `ios/Controlla/RFB/RFBClient.swift`: the Screen Sharing protocol (login, encryption, display, input).
-  - `ios/Controlla/RFB/MediaOffer.swift` / `MediaSession.swift` / `SRTP.swift`: the High Performance stream.
+  - `ios/Controlla/RFB/MediaOffer.swift` / `MediaSession.swift`: the High Performance stream.
   - `ios/Controlla/RFB/AudioPlayer.swift`: AAC-ELD decoding and playback.
   - `ios/Controlla/FrameRenderer.swift`: puts the picture on screen.
+  - `ios/Controlla/RemotePointer.swift`: the Mac's pointer, as the phone draws it.
   - `ios/Controlla/ConnectionManager.swift`: session lifecycle, settings, background/resume.
+- `shared/ControllaKit/Sources/ControllaRFB/`: the client's number crunching (login maths, packet
+  decryption and order, pointer shapes). It is always compiled optimised: in a plain Debug build the
+  login alone takes over 5 seconds on an iPhone. `swift test` in `shared/ControllaKit` tests it.
 - `mac/`, `shared/`, `protocol/`: the earlier custom-helper prototype. The iPhone app no longer
   uses them, apart from a few input types it borrows from `shared/ControllaKit`.
 - `tools/vnc_probe.py`: a diagnostic probe for the Mac's Screen Sharing server.
@@ -70,6 +79,6 @@ The code is this project's own.
 ## Build and install
 ```
 cd ios && xcodegen generate
-xcodebuild -project Controlla.xcodeproj -scheme Controlla -destination 'generic/platform=iOS' -derivedDataPath build -allowProvisioningUpdates build
-xcrun devicectl device install app --device <iPhone UDID> build/Build/Products/Debug-iphoneos/Controlla.app
+xcodebuild -project Controlla.xcodeproj -scheme Controlla -destination 'generic/platform=iOS' -configuration Release -derivedDataPath build -allowProvisioningUpdates build
+xcrun devicectl device install app --device <iPhone UDID> build/Build/Products/Release-iphoneos/Controlla.app
 ```

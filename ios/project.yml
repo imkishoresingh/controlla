@@ -20,6 +20,7 @@ targets:
       - path: Controlla
     dependencies:
       - package: ControllaKit
+        products: [ControllaKit, ControllaRFB]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kish.controlla.ios

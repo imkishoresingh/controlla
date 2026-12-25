@@ -37,7 +37,7 @@ struct MediaOffer {
         var w = Writer()
         w.u8(0x1C); w.u8(0); w.u16(0)   // length patched below
         w.u16(3)                         // version
-        w.u32(0x1)                       // flags: 60 fps (the pointer stays in the picture)
+        w.u32(0x1 | 0x4)                 // flags: 60 fps, and no pointer in the picture (the phone draws it)
         w.u16(UInt16(audioPlist.count))
         w.u16(UInt16(videoPlist.count))
         w.u16(0)                         // no second display

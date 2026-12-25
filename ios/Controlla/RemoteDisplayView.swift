@@ -17,18 +17,30 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
     /// Called (debounced) with the view's size in points whenever it changes.
     var onSizeChange: ((CGSize) -> Void)?
 
-    var mode: InputMode = .direct { didSet { configureForMode() } }
-    var videoSize: CGSize = .zero
+    var mode: InputMode = .direct { didSet { updateCursorView() } }
+    var videoSize: CGSize = .zero { didSet { if videoSize != oldValue { updateCursorView() } } }
+    /// The Mac's pointer, drawn here while it isn't in the picture.
+    var remotePointer: RemotePointer? {
+        didSet {
+            remotePointer?.onChange = { [weak self] in self?.updateCursorView() }
+            remotePointer?.onMove = { [weak self] place in self?.placeCursor(at: place) }
+            updateCursorView()
+        }
+    }
 
     private let contentView = UIView()
     private let videoLayer: CALayer
+    /// Marks the trackpad's cursor when the Mac's pointer is in the picture and trails behind it.
     private let cursorView = UIView()
+    private let pointerView = UIImageView()
 
     private var lastReportedSize: CGSize = .zero
     private var sizeDebounce: DispatchWorkItem?
 
-    // Trackpad cursor, normalized 0…1.
+    // Where the pointer is, normalized 0…1. Until something has put it somewhere, only the trackpad
+    // has a use for it.
     private var cursor = CGPoint(x: 0.5, y: 0.5)
+    private var cursorPlaced = false
 
     private lazy var tap1 = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
     private lazy var tap2 = UITapGestureRecognizer(target: self, action: #selector(handleTwoFingerTap(_:)))
@@ -73,8 +85,8 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
         cursorView.layer.borderColor = UIColor.white.cgColor
         cursorView.backgroundColor = UIColor.systemBlue.withAlphaComponent(0.6)
         cursorView.isUserInteractionEnabled = false
-        cursorView.isHidden = true
         contentView.addSubview(cursorView)
+        contentView.addSubview(pointerView)
 
         tap2.numberOfTouchesRequired = 2
         pan1.maximumNumberOfTouches = 1
@@ -85,7 +97,7 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
             g.delegate = self
             addGestureRecognizer(g)
         }
-        configureForMode()
+        updateCursorView()
 
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardConnected), name: .GCKeyboardDidConnect, object: nil)
     }
@@ -140,6 +152,7 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
 
     private func pointer(_ kind: PointerKind, _ p: CGPoint, _ button: PointerButton = .left) {
         guard mode != .off else { return }
+        placeCursor(at: p)
         send?(.pointer(kind: kind, x: Float(p.x), y: Float(p.y), button: button))
     }
 
@@ -149,22 +162,37 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
         pointer(.up, p, button)
     }
 
-    // MARK: Modes
+    // MARK: Pointer
 
-    private func configureForMode() {
-        switch mode {
-        case .direct, .off:
-            cursorView.isHidden = true
-        case .trackpad:
-            cursorView.isHidden = false
-            updateCursorView()
-        }
+    private func placeCursor(at p: CGPoint) {
+        cursor = p
+        cursorPlaced = true
+        updateCursorView()
     }
 
+    /// Shows whichever marks the pointer: its own shape in Mirror, a dot for the trackpad in Extend.
     private func updateCursorView() {
         let r = videoRect
-        cursorView.center = CGPoint(x: r.minX + cursor.x * r.width, y: r.minY + cursor.y * r.height)
-        cursorView.transform = CGAffineTransform(scaleX: 1 / max(contentView.transform.a, 1), y: 1 / max(contentView.transform.a, 1))
+        let zoom = max(contentView.transform.a, 1)
+        let place = CGPoint(x: r.minX + cursor.x * r.width, y: r.minY + cursor.y * r.height)
+        let pointer = remotePointer.flatMap { $0.isDrawnHere ? $0 : nil }
+
+        cursorView.isHidden = mode != .trackpad || pointer != nil
+        cursorView.center = place
+        cursorView.transform = CGAffineTransform(scaleX: 1 / zoom, y: 1 / zoom)
+
+        guard let pointer, !pointer.isHidden, mode == .trackpad || (mode == .direct && cursorPlaced) else {
+            pointerView.isHidden = true
+            return
+        }
+        pointerView.isHidden = false
+        pointerView.image = pointer.image
+        // As large as the Mac shows it in the picture, but on the phone never smaller than on a Mac.
+        let size = pointer.image.size
+        let scale = max(r.width / max(videoSize.width, 1) * zoom, 1) / zoom
+        pointerView.layer.anchorPoint = CGPoint(x: pointer.hotspot.x / size.width, y: pointer.hotspot.y / size.height)
+        pointerView.bounds.size = CGSize(width: size.width * scale, height: size.height * scale)
+        pointerView.center = place
     }
 
     private func moveCursor(by delta: CGPoint, velocity: CGPoint) {
@@ -173,10 +201,8 @@ final class RemoteDisplayView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
         let speed = hypot(velocity.x, velocity.y)
         let accel = 1.0 + min(speed / 800.0, 2.5)
         let zoom = max(contentView.transform.a, 1)
-        cursor.x = min(max(cursor.x + delta.x * accel / zoom / r.width, 0), 1)
-        cursor.y = min(max(cursor.y + delta.y * accel / zoom / r.height, 0), 1)
-        updateCursorView()
-        pointer(.move, cursor)
+        pointer(.move, CGPoint(x: min(max(cursor.x + delta.x * accel / zoom / r.width, 0), 1),
+                               y: min(max(cursor.y + delta.y * accel / zoom / r.height, 0), 1)))
     }
 
     // MARK: Gestures

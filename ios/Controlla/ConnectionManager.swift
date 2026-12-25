@@ -87,6 +87,7 @@ final class ConnectionManager: ObservableObject {
     var hdrSupported: Bool { UIScreen.main.potentialEDRHeadroom > 1 }
 
     let renderer = FrameRenderer()
+    let pointer = RemotePointer()
     private let sound = SoundRelay()
 
     private var client: RFBClient?
@@ -237,7 +238,12 @@ final class ConnectionManager: ObservableObject {
             guard let self, let client, self.client === client else { return }
             self.sessionEnded(error)
         }
+        client.onPointer = { [weak self, weak client] change in
+            guard let self, let client, self.client === client else { return }
+            self.pointer.apply(change)
+        }
         client.onSound = { [sound] unit in sound.play(unit) }
+        pointer.begin(drawnHere: true)
         renderer.source = { [weak self, weak client] in
             guard let image = client?.takeFrameIfChanged() else { return nil }
             if self?.hasPicture == false { self?.hasPicture = true }
@@ -300,6 +306,7 @@ final class ConnectionManager: ObservableObject {
             if self?.hasPicture == false { self?.hasPicture = true }
             return picture
         }
+        pointer.begin(drawnHere: false)
         self.helper = helper
         applyDisplayMode()
         helper.connect(username: username, password: password)

@@ -4,7 +4,7 @@ import Foundation
 /// SRTP / SRTCP with AES_CM_256_HMAC_SHA1_80 (RFC 3711, RFC 6188), as Screen Sharing's media
 /// stream uses it. One context per direction per leg, keyed from a 46-byte master key
 /// (32 bytes of AES-256 key, then 14 bytes of salt).
-final class SRTPContext {
+public final class SRTPContext {
     private let rtpKey: CCCryptorRef
     private let rtpSalt: [UInt8]
     private let rtpAuth: [UInt8]
@@ -18,7 +18,7 @@ final class SRTPContext {
     private var highest: UInt16 = 0
     private var rtcpIndex: UInt32 = 0
 
-    init?(master: Data) {
+    public init?(master: Data) {
         guard master.count == 46 || master.count == 30 else { return nil }
         let keyLength = master.count - 14
         let key = [UInt8](master.prefix(keyLength)), salt = [UInt8](master.suffix(14))
@@ -44,7 +44,7 @@ final class SRTPContext {
     }
 
     /// Authenticates and decrypts an SRTP packet; returns the plain RTP packet.
-    func unprotectRTP(_ packet: Data) -> Data? {
+    public func unprotectRTP(_ packet: Data) -> Data? {
         let p = [UInt8](packet)
         guard p.count >= 12 + 10, p[0] >> 6 == 2 else { return nil }
         var header = 12 + 4 * Int(p[0] & 0x0F)
@@ -85,7 +85,7 @@ final class SRTPContext {
     }
 
     /// Encrypts and authenticates one RTCP compound packet for sending.
-    func protectRTCP(_ packet: Data) -> Data {
+    public func protectRTCP(_ packet: Data) -> Data {
         var p = [UInt8](packet)
         let sender = UInt32(p[4]) << 24 | UInt32(p[5]) << 16 | UInt32(p[6]) << 8 | UInt32(p[7])
         rtcpIndex = (rtcpIndex &+ 1) & 0x7FFF_FFFF

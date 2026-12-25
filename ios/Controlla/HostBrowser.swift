@@ -54,9 +54,7 @@ final class HostBrowser: ObservableObject {
 
     func start() {
         guard browser == nil else { return }
-        let params = NWParameters()
-        params.includePeerToPeer = true
-        let b = NWBrowser(for: .bonjour(type: Self.serviceType, domain: nil), using: params)
+        let b = NWBrowser(for: .bonjour(type: Self.serviceType, domain: nil), using: NWParameters())
         b.stateUpdateHandler = { [weak self, weak b] state in
             DispatchQueue.main.async {
                 guard let self, let b, self.browser === b else { return }

@@ -1,3 +1,4 @@
+import ControllaRFB
 import CoreMedia
 import Foundation
 import Network
@@ -20,6 +21,7 @@ final class MediaSession {
     var onSound: ((Data) -> Void)?
 
     private enum Codec { case h264, hevc }
+    private static let h264Payload: UInt8 = 123, hevcPayload: UInt8 = 100
 
     private let offer: MediaOffer
     private let audioLeg: UDPLeg
@@ -43,7 +45,6 @@ final class MediaSession {
     private var firstSeq: UInt32?
     private var highestSeq: UInt32 = 0
     private var received: UInt32 = 0
-    private var nextSeq: UInt16?
     private var lossBurst = 0
     private var newestTimestamp: UInt32?
     private var waitingForKeyframe = true
@@ -51,7 +52,8 @@ final class MediaSession {
     private var lastPacket = Date()
     private let started = Date()
 
-    // Picture assembly.
+    // Picture assembly (media thread).
+    private var order = PacketOrder<RTP>()
     private var pictureTimestamp: UInt32?
     private var units: [Data] = []
     private var fragment: Data?
@@ -84,7 +86,11 @@ final class MediaSession {
 
     func start() {
         audioLeg.start { [weak self] datagram in self?.receiveSound(datagram) }
-        videoLeg.start { [weak self] datagram in self?.receiveVideo(datagram) }
+        // Packets kept back behind a missing one are let go in time even if nothing else arrives.
+        videoLeg.start(due: { [weak self] in self?.order.deadline },
+                       overdue: { [weak self] in self?.assembleInOrder() }) { [weak self] datagram in
+            self?.receiveVideo(datagram)
+        }
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "media.reports", qos: .userInteractive))
         timer.schedule(deadline: .now(), repeating: .milliseconds(50), leeway: .milliseconds(5))
         timer.setEventHandler { [weak self] in self?.periodic() }
@@ -153,16 +159,42 @@ final class MediaSession {
             lock.lock(); lastPacket = Date(); lock.unlock()
             return
         }
-        guard let packet = videoIn.unprotectRTP(datagram), let rtp = Self.rtp(packet) else { return }
-        let p = rtp.bytes, marker = rtp.marker, seq = rtp.seq, timestamp = rtp.timestamp, ssrc = rtp.ssrc
-        let offset = rtp.payload.lowerBound, end = rtp.payload.upperBound
-        let packetCodec: Codec
-        switch rtp.payloadType {
-        case 123: packetCodec = .h264
-        case 100: packetCodec = .hevc
-        default: return
+        guard let packet = videoIn.unprotectRTP(datagram), let rtp = Self.rtp(packet),
+              rtp.payloadType == Self.h264Payload || rtp.payloadType == Self.hevcPayload else { return }
+        if rtp.payloadType == Self.hevcPayload, hevcGivenUp { return }
+
+        lock.lock()
+        lastPacket = Date()
+        if rtp.ssrc != mediaSSRC {
+            mediaSSRC = rtp.ssrc
+            firstSeq = UInt32(rtp.seq)
+            highestSeq = UInt32(rtp.seq)
+            received = 0
+            waitingForKeyframe = true
+            order.reset()
         }
-        if packetCodec == .hevc, hevcGivenUp { return }
+        received &+= 1
+        let ahead = Int(Int16(bitPattern: rtp.seq &- UInt16(truncatingIfNeeded: highestSeq)))
+        if ahead > 0 { highestSeq &+= UInt32(ahead) }
+        if let newest = newestTimestamp {
+            let diff = rtp.timestamp &- newest
+            if diff != 0, diff < 0x7FFF_FFFF { newestTimestamp = rtp.timestamp }
+        } else {
+            newestTimestamp = rtp.timestamp
+        }
+        lock.unlock()
+
+        order.add(rtp, seq: rtp.seq, at: UDPLeg.now)
+        assembleInOrder()
+    }
+
+    /// Puts pictures together from the packets whose turn has come.
+    private func assembleInOrder() {
+        while let (rtp, lost) = order.take(at: UDPLeg.now) { assemble(rtp, afterLosing: lost) }
+    }
+
+    private func assemble(_ rtp: RTP, afterLosing lost: Int) {
+        let packetCodec: Codec = rtp.payloadType == Self.hevcPayload ? .hevc : .h264
         if packetCodec != codec {
             codec = packetCodec
             parameterSets = []
@@ -171,49 +203,25 @@ final class MediaSession {
             pictureTimestamp = nil
             requestKeyframe()
         }
-
-        lock.lock()
-        lastPacket = Date()
-        if ssrc != mediaSSRC {
-            mediaSSRC = ssrc
-            firstSeq = UInt32(seq)
-            highestSeq = UInt32(seq)
-            received = 0
-            nextSeq = nil
+        if lost > 0 {
+            lock.lock()
+            lossBurst = max(lossBurst, min(lost, 15))
             waitingForKeyframe = true
+            lock.unlock()
         }
-        received &+= 1
-        var gap = false
-        if let expected = nextSeq, seq != expected {
-            let distance = Int(Int16(bitPattern: seq &- expected))
-            if distance < 0 { lock.unlock(); return } // late or repeated
-            gap = true
-            lossBurst = max(lossBurst, min(distance, 15))
-        }
-        nextSeq = seq &+ 1
-        let ahead = Int(Int16(bitPattern: seq &- UInt16(truncatingIfNeeded: highestSeq)))
-        if ahead > 0 { highestSeq &+= UInt32(ahead) }
-        if let newest = newestTimestamp {
-            let diff = timestamp &- newest
-            if diff != 0, diff < 0x7FFF_FFFF { newestTimestamp = timestamp }
-        } else {
-            newestTimestamp = timestamp
-        }
-        if gap { waitingForKeyframe = true }
-        lock.unlock()
 
-        if timestamp != pictureTimestamp {
-            pictureTimestamp = timestamp
+        if rtp.timestamp != pictureTimestamp {
+            pictureTimestamp = rtp.timestamp
             units = []
             fragment = nil
-            pictureBroken = gap
-        } else if gap {
+            pictureBroken = lost > 0
+        } else if lost > 0 {
             pictureBroken = true
         }
-        if !pictureBroken, !take(Array(p[offset ..< end])) {
+        if !pictureBroken, !take(Array(rtp.bytes[rtp.payload])) {
             pictureBroken = true
         }
-        guard marker else { return }
+        guard rtp.marker else { return }
         defer { pictureTimestamp = nil; units = []; fragment = nil }
         guard !pictureBroken, fragment == nil, !units.isEmpty else { return }
         finishPicture()
@@ -582,11 +590,22 @@ final class UDPLeg {
         guard ok else { Darwin.close(fd); return nil }
     }
 
-    func start(_ handler: @escaping (Data) -> Void) {
+    /// The clock `due` times are on, in seconds.
+    static var now: TimeInterval { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+
+    /// Calls `handler` with each datagram, on a thread of the leg's own. If `due` names a time and
+    /// nothing arrives before it, `overdue` is called then, on the same thread.
+    func start(due: @escaping () -> TimeInterval? = { nil }, overdue: @escaping () -> Void = {},
+               _ handler: @escaping (Data) -> Void) {
         let fd = self.fd
         let thread = Thread { [weak self] in
             var buffer = [UInt8](repeating: 0, count: 65536)
             while let self, !self.closed {
+                if let due = due() {
+                    var wait = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+                    let milliseconds = max((due - Self.now) * 1000, 0).rounded(.up)
+                    if poll(&wait, 1, Int32(milliseconds)) == 0 { overdue(); continue }
+                }
                 let n = recv(fd, &buffer, buffer.count, 0)
                 if n > 0 { handler(Data(buffer[0 ..< n])) }
                 else if n < 0, errno != EAGAIN, errno != EWOULDBLOCK, errno != EINTR, errno != ECONNREFUSED { break }

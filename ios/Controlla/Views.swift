@@ -600,6 +600,7 @@ struct RemoteDisplayRepresentable: UIViewRepresentable {
         let connection = self.connection
         view.send = { [weak connection] m in connection?.send(m) }
         view.onSizeChange = { [weak connection] size in connection?.viewSizeChanged(size) }
+        view.remotePointer = connection.pointer
         commands.toggleKeyboard = { [weak view] in view?.toggleKeyboard() }
         commands.resetZoom = { [weak view] in view?.resetZoom() }
         return view

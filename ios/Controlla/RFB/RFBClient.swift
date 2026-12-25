@@ -1,4 +1,5 @@
 import CommonCrypto
+import ControllaRFB
 import CoreGraphics
 import CryptoKit
 import Foundation
@@ -46,9 +47,18 @@ final class RFBClient {
         var observeOnly: Bool
     }
 
+    /// News of the Mac's pointer, which is not in the picture. `moved` is where the mouse at the Mac
+    /// put it, 0…1 across the display.
+    enum PointerChange {
+        case shape(PointerShape)
+        case hidden(Bool)
+        case moved(CGPoint)
+    }
+
     // Callbacks arrive on the main queue.
     var onConnected: ((SessionInfo) -> Void)?
     var onFramebufferSize: ((CGSize) -> Void)?
+    var onPointer: ((PointerChange) -> Void)?
     var onClose: ((Error?) -> Void)?
     /// The Mac's sound, one AAC-ELD unit at a time, on the media thread. Read when a stream starts.
     var onSound: ((Data) -> Void)?
@@ -115,15 +125,17 @@ final class RFBClient {
     // Pointer state (any thread, guarded by sendLock).
     private var buttonMask: UInt8 = 0
     private var lastPointer = (x: 0, y: 0)
+    private var pointerSentAt = DispatchTime.now()
+    private var pointerSettling = false
+    /// Shapes the Mac has sent; it names them by number when it needs them again (protocol thread).
+    private var pointerShapes: [UInt32: PointerShape] = [:]
 
     init(endpoint: NWEndpoint) {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         tcp.enableKeepalive = true
         tcp.keepaliveIdle = 10
-        let params = NWParameters(tls: nil, tcp: tcp)
-        params.includePeerToPeer = true
-        connection = NWConnection(to: endpoint, using: params)
+        connection = NWConnection(to: endpoint, using: NWParameters(tls: nil, tcp: tcp))
     }
 
     deinit {
@@ -164,7 +176,7 @@ final class RFBClient {
         buttonMask = 0
         sendLock.unlock()
         for k in keys { key(k, down: false) }
-        if mask != 0 { pointer(x: at.x, y: at.y, buttons: 0) }
+        if mask != 0 { sendPointer(x: at.x, y: at.y, buttons: 0) }
         sendLock.lock()
         inputEnabled = false
         sendLock.unlock()
@@ -213,6 +225,37 @@ final class RFBClient {
 
     /// `buttons` uses the standard RFB mask: 1 left, 2 middle, 4 right.
     func pointer(x: Int, y: Int, buttons: UInt8) {
+        sendPointer(x: x, y: y, buttons: buttons)
+        sendLock.lock()
+        pointerSentAt = .now()
+        let settling = pointerSettling
+        pointerSettling = true
+        sendLock.unlock()
+        if !settling { settlePointer() }
+    }
+
+    /// The Mac checks its pointer's shape only when the pointer moves, and often before the app
+    /// under it has changed the shape, so the shape for where it stops might never come. Moving it
+    /// aside and back once it has rested brings it.
+    private func settlePointer() {
+        sendLock.lock()
+        let rested = pointerSentAt + .milliseconds(150)
+        sendLock.unlock()
+        DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: rested) { [weak self] in
+            guard let self else { return }
+            self.sendLock.lock()
+            let moved = self.pointerSentAt + .milliseconds(150) > rested
+            let at = self.lastPointer, mask = self.buttonMask
+            if !moved { self.pointerSettling = false }
+            self.sendLock.unlock()
+            if moved { return self.settlePointer() }
+            guard mask == 0 else { return }  // a drag held still; letting go settles it
+            self.sendPointer(x: at.x >= 2 ? at.x - 2 : at.x + 2, y: at.y, buttons: 0)
+            self.sendPointer(x: at.x, y: at.y, buttons: 0)
+        }
+    }
+
+    private func sendPointer(x: Int, y: Int, buttons: UInt8) {
         // Apple's revision reads the mask as macOS button numbers, so middle and right swap.
         let apple = (buttons & ~0x06) | ((buttons & 0x02) << 1) | ((buttons & 0x04) >> 1)
         var w = Writer()
@@ -568,9 +611,12 @@ final class RFBClient {
             case 3: // ServerCutText
                 try skip(3)
                 try skip(Int(try u32()))
-            case 0x14: // MiscStatus
+            case 0x14: // MiscStatus: a version, then what happened
                 try skip(1)
-                try skip(Int(try u16()))
+                let status = [UInt8](try read(Int(try u16())))
+                if status.count >= 4, status[2] == 0, status[3] == 11 || status[3] == 12 {
+                    pointerChanged(.hidden(status[3] == 11))
+                }
             case 0x1F: // Pasteboard contents
                 try skip(11)
                 try skip(Int(try u32()))
@@ -682,16 +728,26 @@ final class RFBClient {
             case 0x3F2:
                 let body = try read(Int(try u16()))
                 try mediaReply(body)
-            case 0x44C, -223: // cursor position, desktop size: no payload
+            case 0x44C: // the mouse at the Mac moved the pointer
+                // On the virtual display, points and pixels are the same.
+                if highPerformance, fbWidth > 1, fbHeight > 1 {
+                    pointerChanged(.moved(CGPoint(x: min(Double(x) / Double(fbWidth - 1), 1),
+                                                  y: min(Double(y) / Double(fbHeight - 1), 1))))
+                }
+            case -223: // desktop size: no payload
                 break
             case -224: // LastRect
                 return
             case 0x44D: // DisplayInfo
                 let head = try read(10)
                 try skip(Int(UInt16(head[head.startIndex + 8]) << 8 | UInt16(head[head.startIndex + 9])) * 0x1C)
-            case 0x450: // cursor image (store or select)
-                try skip(4)
-                try skip(Int(try u32()))
+            case 0x450: // pointer shape: a new one, or (empty) one sent before
+                let id = try u32()
+                let body = try read(Int(try u32()))
+                if !body.isEmpty {
+                    pointerShapes[id] = PointerShape(width: w, height: h, hotspotX: x, hotspotY: y, compressed: body)
+                }
+                if let shape = pointerShapes[id] { pointerChanged(.shape(shape)) }
             case 0x451:
                 try displayLayout()
             case 0x453, 0x455, 0x456: // vendor keysyms, keyboard source, device info
@@ -702,6 +758,10 @@ final class RFBClient {
                 throw RFBError.protocolError("Screen Sharing sent an unsupported encoding (\(encoding)).")
             }
         }
+    }
+
+    private func pointerChanged(_ change: PointerChange) {
+        DispatchQueue.main.async { self.onPointer?(change) }
     }
 
     // MARK: Media stream

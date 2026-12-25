@@ -2,7 +2,7 @@ import Foundation
 
 /// Minimal unsigned big integer for the Diffie-Hellman step of Apple's Screen Sharing login.
 /// Limbs are 32-bit, least significant first.
-struct BigUInt: Equatable {
+public struct BigUInt: Equatable {
     var limbs: [UInt32]
 
     init(limbs: [UInt32]) {
@@ -10,10 +10,10 @@ struct BigUInt: Equatable {
         normalize()
     }
 
-    init(_ value: UInt32) { self.init(limbs: [value]) }
+    public init(_ value: UInt32) { self.init(limbs: [value]) }
 
     /// From big-endian bytes.
-    init(bytes: Data) {
+    public init(bytes: Data) {
         var limbs = [UInt32](repeating: 0, count: (bytes.count + 3) / 4)
         for (i, byte) in bytes.reversed().enumerated() {
             limbs[i / 4] |= UInt32(byte) << (8 * UInt32(i % 4))
@@ -22,7 +22,7 @@ struct BigUInt: Equatable {
     }
 
     /// Big-endian bytes, left-padded with zeros to `count`.
-    func bytes(count: Int) -> Data {
+    public func bytes(count: Int) -> Data {
         var out = Data(count: count)
         for i in 0 ..< count {
             let limb = i / 4
@@ -32,7 +32,7 @@ struct BigUInt: Equatable {
         return out
     }
 
-    static func random(bits: Int) -> BigUInt {
+    public static func random(bits: Int) -> BigUInt {
         var limbs = (0 ..< (bits + 31) / 32).map { _ in UInt32.random(in: .min ... .max) }
         limbs[limbs.count - 1] |= 0x8000_0000 >> UInt32((32 - bits % 32) % 32)
         return BigUInt(limbs: limbs)
@@ -55,7 +55,7 @@ struct BigUInt: Equatable {
     }
 
     /// `base^exp mod modulus` using Montgomery multiplication. `modulus` must be odd.
-    static func modPow(_ base: BigUInt, _ exp: BigUInt, _ modulus: BigUInt) -> BigUInt {
+    public static func modPow(_ base: BigUInt, _ exp: BigUInt, _ modulus: BigUInt) -> BigUInt {
         let m = Montgomery(modulus: modulus)
         var result = m.toMontgomery(BigUInt(1))
         let b = m.toMontgomery(base)

@@ -125,9 +125,9 @@ public extension NWParameters {
         tcp.noDelay = true
         tcp.enableKeepalive = true
         tcp.keepaliveIdle = 10
-        let params = NWParameters(tls: tls, tcp: tcp)
-        params.includePeerToPeer = true
-        return params
+        // Leave `includePeerToPeer` off: with it, the helper's advertising kept the Mac's peer-to-peer
+        // radio on all day, and everything on the Mac's Wi-Fi stalled for about 65 ms twice a second.
+        return NWParameters(tls: tls, tcp: tcp)
     }
 }
 
