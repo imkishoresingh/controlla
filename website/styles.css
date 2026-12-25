@@ -59,7 +59,7 @@ p, dl, dd, ol { margin: 0; padding: 0; }
 .nav-links a { transition: color 100ms ease; }
 .nav-links a:active { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .nav-links a:hover { color: var(--ink); } }
-@media (max-width: 560px) { .nav-links { display: none; } }
+@media (max-width: 560px) { .nav-links a:not(.nav-install) { display: none; } }
 
 /* ---------- Hero: one statement, one sentence, one action ---------- */
 .hero { padding-block: clamp(64px, 11vw, 144px) 64px; }
@@ -91,6 +91,7 @@ h1 {
 .download svg { flex-shrink: 0; }
 .download:active { border-color: var(--gray); }
 @media (hover: hover) and (pointer: fine) { .download:hover { border-color: var(--gray); } }
+.download.secondary { padding-inline: 18px; background: transparent; }
 .download-row + .download-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; letter-spacing: normal; color: var(--gray); }
 
 /* ---------- The device: bleeds full width, no box around it ---------- */
@@ -169,6 +170,40 @@ h1 {
 .reqs .download-row { margin-block-start: 32px; }
 @media (max-width: 860px) {
   .closing { grid-template-columns: minmax(0, 1fr); gap: 64px; padding-block-start: 120px; }
+}
+
+/* ---------- install.html ---------- */
+.nav-links [aria-current] { color: var(--ink); }
+.install { padding-block-start: clamp(64px, 9vw, 112px); }
+.install h2 { font-size: 22px; line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; }
+.install b { font-weight: 600; color: var(--ink); }
+.install ul, .install ol { margin: 0; padding: 0; }
+.install-need, .install-after, .install-steps > li {
+  display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 16px 64px; align-items: start;
+}
+.install-need { margin-block-start: 96px; }
+.install-need ul, .install-body ol { padding-inline-start: 1.4em; display: grid; gap: 8px; }
+.install-need li, .install-body, .install-after dd { color: var(--gray); text-wrap: pretty; }
+.install-need li::marker, .install-body li::marker { color: var(--gray-2); }
+.install-steps { list-style: none; counter-reset: step; }
+.install-steps > li { counter-increment: step; margin-block-start: 80px; }
+.install-steps > li > h2 { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; }
+.install-steps > li > h2::before { content: counter(step); font-family: var(--mono); font-weight: 400; color: var(--orange); }
+.install-body { max-inline-size: 68ch; }
+.install-body .download-row { margin-block-start: 20px; }
+.install-body a:not(.download) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gray-2); }
+.install-body a:not(.download):active { text-decoration-color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .install-body a:not(.download):hover { text-decoration-color: var(--ink); } }
+.install-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 40px 48px; margin-block: 32px; }
+.install-options h3 { font-size: 17px; color: var(--ink); margin-block-end: 12px; }
+.install-aside { margin-block-start: 16px; font-size: 14px; }
+.install-after { margin-block-start: 112px; }
+.install-after dl { display: grid; gap: 20px; max-inline-size: 68ch; }
+.install-after dt { font-weight: 600; }
+.install-after dd { margin-block-start: 4px; }
+@media (max-width: 860px) {
+  .install-need, .install-after, .install-steps > li { grid-template-columns: minmax(0, 1fr); }
+  .install-steps > li { margin-block-start: 64px; }
 }
 
 .footer {

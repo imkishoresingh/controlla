@@ -52,7 +52,7 @@ p, dl, dd, ol { margin: 0; padding: 0; }
 .nav-links a { transition: color 100ms ease; }
 .nav-links a:active { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .nav-links a:hover { color: var(--ink); } }
-@media (max-width: 640px) { .nav-links { display: none; } }
+@media (max-width: 640px) { .nav-links a:not(.nav-install) { display: none; } }
 
 /* ---------- Hero ---------- */
 .hero {
@@ -75,7 +75,7 @@ h1 {
 }
 
 /* ---------- Download: a switch that isn't on yet ---------- */
-.download-row { display: flex; align-items: center; gap: 16px; margin-top: 36px; }
+.download-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 36px; }
 .download {
   display: inline-flex; align-items: center; gap: 10px;
   height: 44px; padding: 0 18px 0 14px;
@@ -91,6 +91,7 @@ h1 {
 }
 .download:active { border-color: var(--gray); }
 @media (hover: hover) and (pointer: fine) { .download:hover { border-color: var(--gray); } }
+.download.secondary { padding-inline: 18px; background: transparent; }
 .download-row + .download-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; letter-spacing: normal; color: var(--gray); }
 
 /* ---------- The device on a specimen grid ---------- */
