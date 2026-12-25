@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>How to install Controlla on your iPhone</title>
-  <meta name="description" content="Install Controlla on your iPhone with Sideloadly or AltStore, turn on Screen Sharing on your Mac, and connect." />
+  <meta name="description" content="Install Controlla on your iPhone with Sideloadly or SideStore, turn on Screen Sharing on your Mac, and connect." />
   <meta name="theme-color" content="#0a0a0c" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
@@ -44,7 +44,7 @@
       <li>
         <h2>Download the app</h2>
         <div class="install-body">
-          <p>On the GitHub page, open Assets and download <b>Controlla.ipa</b> to your computer. If you'll use AltStore, download it on your iPhone instead.</p>
+          <p>On the GitHub page, open Assets and download <b>Controlla.ipa</b> to your computer. If you'll use SideStore, download it on your iPhone instead.</p>
           <div class="download-row">
             <a class="download" href="https://github.com/imkishoresingh/controlla/releases/tag/v0.1">
 <span class="power" aria-hidden="true"></span>
@@ -70,14 +70,18 @@
               <p class="install-aside">On Windows, Sideloadly needs iTunes and iCloud from Apple's website, not the Microsoft Store versions.</p>
             </section>
             <section>
-              <h3>AltStore Classic</h3>
+              <h3>SideStore</h3>
               <ol>
-                <li>Install AltServer on your computer with AltStore's guide for <a href="https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos">Mac</a> or <a href="https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows">Windows</a>.</li>
-                <li>Use AltServer to install AltStore on your iPhone.</li>
-                <li>Do step 3 below, so AltStore can open.</li>
-                <li>In AltStore, open <b>My Apps</b>, tap <b>+</b> and choose Controlla.ipa.</li>
+                <li>Install <a href="https://apps.apple.com/app/wireguard/id1441195209">WireGuard</a> on your iPhone from the App Store.</li>
+                <li>Install <a href="https://iloader.app">iloader</a> on your computer and connect your iPhone with its cable.</li>
+                <li>In iloader, sign in with your Apple ID, select your iPhone and install <b>SideStore (Stable)</b>.</li>
+                <li>Do step 3 below, so SideStore can open.</li>
+                <li>In SideStore, go to <b>Settings › User Customizations</b>. Tap <b>Export WireGuard Config</b> and import the file into WireGuard, then turn on <b>EMProxy (WireGuard) Server</b>.</li>
+                <li>Restart SideStore, go to <b>Settings › Developer Options</b> and tap <b>Start EMProxy</b>. Then connect in WireGuard.</li>
+                <li>Sign in to SideStore with the same Apple ID. In <b>My Apps</b>, tap <b>7 DAYS</b> next to SideStore to finish setup.</li>
+                <li>Still in My Apps, tap <b>+</b> and choose Controlla.ipa.</li>
               </ol>
-              <p class="install-aside">Get AltStore Classic. AltStore PAL can't install this file.</p>
+              <p class="install-aside"><a href="https://docs.sidestore.io/docs/installation/install">SideStore's own guide</a> uses LocalDevVPN, which Apple removed from the App Store in December 2026. If you already have it, connect it instead of WireGuard and skip steps 1, 5 and 6.</p>
             </section>
           </div>
           <p class="install-aside">These tools aren't made by Controlla. They ask for your Apple ID because Apple requires one to sign an app. You can use a separate Apple ID if you'd rather not enter your main one.</p>
@@ -110,8 +114,8 @@
     <section class="install-after" aria-labelledby="after">
       <h2 id="after">With a free Apple ID</h2>
       <dl>
-        <div><dt>The app stops opening after 7 days</dt><dd>Refresh it in AltStore, or install it again with Sideloadly. Both can also refresh it for you when your computer is reachable.</dd></div>
-        <div><dt>You can have 3 of these apps at a time</dt><dd>AltStore counts as one of them.</dd></div>
+        <div><dt>The app stops opening after 7 days</dt><dd>In SideStore, refresh it on your iPhone with WireGuard connected. With Sideloadly, install it again from your computer.</dd></div>
+        <div><dt>You can have 3 of these apps at a time</dt><dd>SideStore counts as one of them.</dd></div>
       </dl>
     </section>
   </main>
